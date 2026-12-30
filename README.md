@@ -8,6 +8,8 @@ Cài Rust stable hỗ trợ edition 2024. Từ thư mục gốc chạy `cargo ru
 
 ## Tài liệu
 
+Đọc [kiến trúc v1 và phân công](docs/ARCHITECTURE.md) trước khi triển khai. Áp dụng [tiêu chí nghiệm thu](docs/ACCEPTANCE.md) cho từng phase.
+
 - [Quy trình agent](AGENTS.md) và [phiếu bàn giao](.github/pull_request_template.md)
 - [Chi phí](COST_POLICY.md) và [vận hành](docs/OPERATIONS.md)
 - [Nguồn và hiệu lực](docs/DATA.md)

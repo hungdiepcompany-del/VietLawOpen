@@ -4,6 +4,8 @@ Hiện tại CI chỉ kiểm tra Rust trên push và pull request. firebase.json
 
 ## Luồng dự kiến
 
+Xem [quy trình cloud](CLOUD.md). Kiểm tra mỗi giờ tạo ứng viên nội bộ. Công bố bản đã duyệt là bước riêng.
+
 Apps Script trên cloud kiểm tra mỗi giờ, dùng khóa chống chạy chồng và mốc đồng bộ riêng từng nguồn. Chỉ xử lý thay đổi, chuyển bước ngay khi có kết quả. Lưu mốc sau khi ghi thành công. Rust xây chỉ mục tĩnh khi có phiên bản dữ liệu đã duyệt. Actions chỉ build và kiểm tra bản phát hành. Không cần máy cá nhân bật.
 
 - [ ] Thử nguồn giả lập với 304, 429, timeout, trùng và bản sửa muộn. Tôn trọng Retry-After, giới hạn số lần thử, giữ bản tốt gần nhất.

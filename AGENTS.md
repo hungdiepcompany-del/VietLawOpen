@@ -4,6 +4,8 @@
 
 ## Nhận việc
 
+- [ ] Đọc [kiến trúc v1](docs/ARCHITECTURE.md) và [tiêu chí nghiệm thu](docs/ACCEPTANCE.md). Chốt phiên bản hợp đồng, tệp sở hữu và dữ liệu thử với các nhánh liên quan. Không coi thiết kế dự kiến là tính năng đã chạy.
+
 - [ ] Đọc [đánh giá 5 repo và phân công P1](docs/REUSE.md) trước khi làm dữ liệu, tìm kiếm hoặc tích hợp mã ngoài.
 
 - [ ] Xác nhận git remote -v, git branch --show-current, git rev-parse HEAD và git status --short. Không ghi đè việc đang làm của người khác.
