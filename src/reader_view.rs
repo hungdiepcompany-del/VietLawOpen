@@ -2,7 +2,7 @@
 use crate::{audience::Audience, document_view::esc, real_reader::VerifiedReaderDocument};
 use std::{collections::BTreeSet, fmt::Write};
 
-const STYLES: &str = r#"
+pub const STYLES: &str = r#"
 :root{color-scheme:light;--ink:#132f39;--muted:#425a60;--link:#086553;--paper:#fafbf9;--line:#c9d7d2;--white:#fff;--wash:#eaf3ef;--focus:#a44a0b}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -74,9 +74,16 @@ footer p{margin-bottom:8px}
 @media print{header,.toc,.skip,.actions,footer .nav-list{display:none}body{background:#fff;color:#000}.wrap{width:100%;padding:0}.read-grid{display:block}.reader{max-width:none}.notice{border:1px solid #999}a{color:#000}}
 "#;
 
+// Exact CSS bytes, independently verified on every static build. Shared asset
+// avoids repeating the full stylesheet in each legal text/catalog HTML.
+pub const STYLE_SHA256: &str = "3bfeba303294177000fa1d860af0d36402ef67bc7acbef122bc52f8cfe396a79";
+pub const STYLE_PATH: &str =
+    "reader-style-3bfeba303294177000fa1d860af0d36402ef67bc7acbef122bc52f8cfe396a79.css";
+const STYLE_SRI: &str = "sha256-O/66MDKUF3AA+h2GCvDTZALvZ7x6y+8SK8UvjP45ank=";
+
 fn begin(title: &str) -> String {
     format!(
-        "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{} · VietLawOpen</title><style>{STYLES}</style></head><body><a class=\"skip\" href=\"#main\">Chuyển đến nội dung</a><header><div class=\"wrap brandbar\"><a class=\"brand\" href=\"/\">VietLawOpen</a><nav aria-label=\"Điều hướng chính\"><ul class=\"nav-list\"><li><a href=\"/catalog/tat-ca/\">Danh mục văn bản</a></li><li><a href=\"/\">Trang chủ</a></li></ul></nav></div></header><main class=\"wrap\" id=\"main\" tabindex=\"-1\">",
+        "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{} · VietLawOpen</title><link rel=\"stylesheet\" href=\"/{STYLE_PATH}\" integrity=\"{STYLE_SRI}\" crossorigin=\"anonymous\"></head><body><a class=\"skip\" href=\"#main\">Chuyển đến nội dung</a><header><div class=\"wrap brandbar\"><a class=\"brand\" href=\"/\">VietLawOpen</a><nav aria-label=\"Điều hướng chính\"><ul class=\"nav-list\"><li><a href=\"/catalog/tat-ca/\">Danh mục văn bản</a></li><li><a href=\"/\">Trang chủ</a></li></ul></nav></div></header><main class=\"wrap\" id=\"main\" tabindex=\"-1\">",
         esc(title)
     )
 }
@@ -161,7 +168,11 @@ pub fn render_catalog(
         esc(facet.label())
     ).unwrap();
     facets(&mut h, &unique, facet);
-    h.push_str(&crate::search_view::render_search(release_id, index_sha));
+    h.push_str(&crate::search_view::render_search(
+        release_id,
+        index_sha,
+        unique.len(),
+    ));
     let selected: Vec<_> = unique
         .into_iter()
         .filter(|doc| belongs(doc, facet))

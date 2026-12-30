@@ -435,6 +435,13 @@ pub fn pages() -> Result<BTreeMap<String, String>, CorpusError> {
         .map_err(|_| CorpusError("search index generation failed"))?;
     let index_sha = sha256(index.as_bytes());
     let mut out = BTreeMap::new();
+    if sha256(crate::reader_view::STYLES.as_bytes()) != crate::reader_view::STYLE_SHA256 {
+        return Err(CorpusError("reader stylesheet digest mismatch"));
+    }
+    out.insert(
+        crate::reader_view::STYLE_PATH.into(),
+        crate::reader_view::STYLES.into(),
+    );
     out.insert(
         "index.html".into(),
         crate::reader_view::render_catalog(&docs, Audience::All, &release, &index_sha),
@@ -566,7 +573,7 @@ mod tests {
     fn output_reader_has_all_anchors_and_caveats() {
         let docs = load_registry().unwrap();
         let p = pages().unwrap();
-        assert_eq!(p.len(), 20);
+        assert_eq!(p.len(), 21);
         for d in docs {
             let h = &p[&format!("{}index.html", d.route.trim_start_matches('/'))];
             for s in &d.document.text().sections {
@@ -616,7 +623,7 @@ mod tests {
         let x = build_reader(&a).unwrap();
         let y = build_reader(&b).unwrap();
         assert_eq!(x, y);
-        assert_eq!(x.len(), 20);
+        assert_eq!(x.len(), 21);
         for f in &x {
             assert_eq!(
                 sha256(&fs::read(a.join(&f.relative_path)).unwrap()),

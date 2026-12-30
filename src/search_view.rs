@@ -87,13 +87,14 @@ pub fn build_client_index(
     }
     Ok(output)
 }
-pub fn render_search(release_id: &str, index_sha: &str) -> String {
-    let h = r#"<section class="panel" aria-labelledby="doc-search-heading"><h2 id="doc-search-heading">Tìm văn bản</h2><p id="doc-search-help">Tìm trên toàn bộ văn bản đã đối chiếu nguồn, không chỉ nhóm đang mở. Gõ tiếng Việt có hoặc không dấu, hoặc số hiệu đầy đủ.</p><form id="doc-search" role="search" aria-describedby="doc-search-help" data-release="__RELEASE__" data-index-sha="__INDEX_SHA__"><fieldset disabled id="doc-search-controls"><div class="search-main"><div class="search-field"><label for="doc-search-q">Từ khóa hoặc số hiệu</label><input id="doc-search-q" type="search" maxlength="200" autocomplete="off"></div><button type="submit">Tìm văn bản</button></div><details class="search-options"><summary>Bộ lọc theo cơ quan và ngày ban hành</summary><p class="small">Ngày lọc là ngày ban hành, không phải ngày hiệu lực.</p><div class="search-filters"><div class="search-field"><label for="doc-search-issuer">Cơ quan ban hành (tên đầy đủ)</label><input id="doc-search-issuer" maxlength="200" autocomplete="off"></div><div class="search-field"><label for="doc-search-from">Từ ngày ban hành</label><input id="doc-search-from" type="date"></div><div class="search-field"><label for="doc-search-through">Đến ngày ban hành</label><input id="doc-search-through" type="date"></div></div></details></fieldset></form><noscript><p>Tra cứu cần JavaScript. Bạn vẫn có thể đọc toàn bộ danh mục văn bản bên dưới.</p></noscript><p id="doc-search-status" role="status" aria-live="polite"></p><ol id="doc-search-results"></ol><button id="doc-search-more" type="button" hidden>Xem thêm kết quả</button><script src="/reader-search.js" defer></script></section>"#;
+pub fn render_search(release_id: &str, index_sha: &str, total: usize) -> String {
+    let h = r#"<section class="panel" aria-labelledby="doc-search-heading"><h2 id="doc-search-heading">Tìm văn bản</h2><p id="doc-search-help">Tìm trong cả __TOTAL__ văn bản đã đối chiếu nguồn, không chỉ nhóm đang mở. Gõ tiếng Việt có hoặc không dấu, hoặc số hiệu đầy đủ.</p><form id="doc-search" role="search" aria-describedby="doc-search-help" data-release="__RELEASE__" data-index-sha="__INDEX_SHA__"><fieldset disabled id="doc-search-controls"><div class="search-main"><div class="search-field"><label for="doc-search-q">Từ khóa hoặc số hiệu</label><input id="doc-search-q" type="search" maxlength="200" autocomplete="off"></div><button type="submit">Tìm văn bản</button></div><details class="search-options"><summary>Bộ lọc theo cơ quan và ngày ban hành</summary><p class="small">Ngày lọc là ngày ban hành, không phải ngày hiệu lực.</p><div class="search-filters"><div class="search-field"><label for="doc-search-issuer">Cơ quan ban hành (tên đầy đủ)</label><input id="doc-search-issuer" maxlength="200" autocomplete="off"></div><div class="search-field"><label for="doc-search-from">Từ ngày ban hành</label><input id="doc-search-from" type="date"></div><div class="search-field"><label for="doc-search-through">Đến ngày ban hành</label><input id="doc-search-through" type="date"></div></div></details></fieldset></form><noscript><p>Tra cứu cần JavaScript. Bạn vẫn có thể đọc toàn bộ danh mục văn bản bên dưới.</p></noscript><p id="doc-search-status" role="status" aria-live="polite"></p><ol id="doc-search-results"></ol><button id="doc-search-more" type="button" hidden>Xem thêm kết quả</button><script src="/reader-search.js" defer></script></section>"#;
     // Only exact SHA-256 IDs from the newly generated immutable release.
     let release = if hex_hash(release_id) { release_id } else { "" };
     let hash = if hex_hash(index_sha) { index_sha } else { "" };
     h.replace("__RELEASE__", release)
         .replace("__INDEX_SHA__", hash)
+        .replace("__TOTAL__", &total.to_string())
 }
 
 #[cfg(test)]
@@ -114,14 +115,15 @@ mod tests {
         );
         assert!(build_client_index(APPROVED_DATA_SHA256, &[docs[0], docs[0]]).is_err());
         let hash = crate::real_reader::sha256(index.as_bytes());
-        let html = render_search(APPROVED_DATA_SHA256, &hash);
+        let html = render_search(APPROVED_DATA_SHA256, &hash, 1);
+        assert!(html.contains("Tìm trong cả 1 văn bản"));
         assert!(
             html.contains("aria-live=\"polite\"")
                 && html.contains("<details class=\"search-options\">")
         );
         assert!(html.contains(&format!("data-release=\"{}\"", APPROVED_DATA_SHA256)));
         assert!(html.contains(&format!("data-index-sha=\"{hash}\"")));
-        assert!(render_search("<script>", "bad").contains("data-release=\"\""));
+        assert!(render_search("<script>", "bad", 0).contains("data-release=\"\""));
         let i = reviewed_index(&d).unwrap();
         let cases = [
             Query {
