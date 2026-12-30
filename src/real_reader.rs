@@ -389,15 +389,23 @@ pub fn release_id() -> String {
 }
 pub fn pages() -> Result<BTreeMap<String, String>, CorpusError> {
     let docs = load_registry()?;
+    let pairs: Vec<_> = docs
+        .iter()
+        .map(|d| (&d.document, d.route.as_str()))
+        .collect();
+    let release = release_id();
+    let index = crate::search_view::build_client_index(&release, &pairs)
+        .map_err(|_| CorpusError("search index generation failed"))?;
+    let index_sha = sha256(index.as_bytes());
     let mut out = BTreeMap::new();
     out.insert(
         "index.html".into(),
-        crate::reader_view::render_catalog(&docs, Audience::All),
+        crate::reader_view::render_catalog(&docs, Audience::All, &release, &index_sha),
     );
     for facet in Audience::ALL {
         out.insert(
             format!("catalog/{}/index.html", facet.slug()),
-            crate::reader_view::render_catalog(&docs, facet),
+            crate::reader_view::render_catalog(&docs, facet, &release, &index_sha),
         );
     }
     for doc in &docs {
@@ -406,15 +414,7 @@ pub fn pages() -> Result<BTreeMap<String, String>, CorpusError> {
             crate::reader_view::render_document(doc)?,
         );
     }
-    let pairs: Vec<_> = docs
-        .iter()
-        .map(|d| (&d.document, d.route.as_str()))
-        .collect();
-    out.insert(
-        "search-index.json".into(),
-        crate::search_view::build_client_index(&release_id(), &pairs)
-            .map_err(|_| CorpusError("search index generation failed"))?,
-    );
+    out.insert("search-index.json".into(), index);
     out.insert(
         "reader-search.js".into(),
         crate::search_view::SEARCH_SCRIPT.into(),

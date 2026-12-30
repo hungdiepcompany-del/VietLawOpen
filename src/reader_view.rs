@@ -53,14 +53,19 @@ dl{margin:0;display:grid;grid-template-columns:1fr}
 dt{font-weight:700;color:var(--muted);margin-top:8px}
 dd{margin:0}
 details{min-width:0}
-#doc-search-controls{display:grid;gap:8px;padding:0;border:0;min-width:0}
-#doc-search-controls br{display:none}
+#doc-search-controls{display:grid;gap:12px;padding:0;border:0;min-width:0;margin:0}
+.search-main,.search-filters,.search-field{display:grid;gap:8px;min-width:0}
+.search-field label{font-weight:650}
+.search-options summary{cursor:pointer;min-height:44px;padding-block:10px;font-weight:650;color:var(--link)}
+.search-options[open]{border-top:1px solid var(--line);padding-top:8px}
+.search-options[open] .search-filters{padding-block:4px 8px}
+.catalog-note{max-width:76ch}
 #doc-search-controls input,#doc-search-controls button,#doc-search-more{font:inherit;min-height:44px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 12px;color:var(--ink);background:#fff}
 #doc-search-controls button,#doc-search-more{background:var(--link);border-color:var(--link);color:#fff;font-weight:700;cursor:pointer}
 #doc-search-controls:disabled{opacity:.6}
 #doc-search-controls input:focus-visible,#doc-search-controls button:focus-visible,#doc-search-more:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 #doc-search-results li{border-top:1px solid var(--line);padding-block:12px}
-@media(min-width:768px){#doc-search-controls{grid-template-columns:minmax(160px,1fr) minmax(0,3fr);align-items:center;gap:12px}#doc-search-controls button{grid-column:2;justify-self:start}}
+@media(min-width:768px){.search-main{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}.search-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px}}
 code{overflow-wrap:anywhere;word-break:break-all;font:inherit}
 footer{border-top:1px solid var(--line);padding-block:20px;background:#fff;font-size:.95rem}
 footer p{margin-bottom:8px}
@@ -138,7 +143,12 @@ fn source_link(h: &mut String, doc: &VerifiedReaderDocument, label: &str) {
     .unwrap();
 }
 
-pub fn render_catalog(docs: &[VerifiedReaderDocument], facet: Audience) -> String {
+pub fn render_catalog(
+    docs: &[VerifiedReaderDocument],
+    facet: Audience,
+    release_id: &str,
+    index_sha: &str,
+) -> String {
     let mut h = begin(facet.label());
     let mut seen = BTreeSet::new();
     let unique: Vec<_> = docs
@@ -151,14 +161,14 @@ pub fn render_catalog(docs: &[VerifiedReaderDocument], facet: Audience) -> Strin
         esc(facet.label())
     ).unwrap();
     facets(&mut h, &unique, facet);
-    h.push_str(crate::search_view::render_search());
+    h.push_str(&crate::search_view::render_search(release_id, index_sha));
     let selected: Vec<_> = unique
         .into_iter()
         .filter(|doc| belongs(doc, facet))
         .collect();
     write!(
         &mut h,
-        "<p class=\"meta\">{} văn bản đã đưa vào bản tra cứu</p>",
+        "<p class=\"meta\">{} văn bản đã đối chiếu</p><p class=\"small catalog-note\">Bản chữ đã đối chiếu và chuẩn hóa; không tái tạo hình ảnh/bố cục gốc. Chưa có tóm tắt AI được kiểm chứng. Phạm vi và nguồn được ghi riêng tại từng văn bản.</p>",
         selected.len()
     )
     .unwrap();
@@ -168,7 +178,7 @@ pub fn render_catalog(docs: &[VerifiedReaderDocument], facet: Audience) -> Strin
         for (i, doc) in selected.iter().enumerate() {
             let d = doc.document.text();
             write!(&mut h,
-                "<section class=\"card\" aria-labelledby=\"catalog-entry-{i}\"><p class=\"eyebrow\">{} · {}</p><h2 id=\"catalog-entry-{i}\"><a href=\"{}\">{}</a></h2><p class=\"meta\">{} · {}</p><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p><p>{}</p><p class=\"small\">{}</p><p class=\"small\">Bản chữ đã đối chiếu; có chuẩn hóa ký tự và không tái tạo hình ảnh, bố cục gốc. Chưa có tóm tắt AI được kiểm chứng.</p><ul class=\"actions\"><li><a class=\"primary\" href=\"{}\">Đọc văn bản</a></li><li><a href=\"{}\">Hồ sơ nguồn</a></li></ul></section>",
+                "<section class=\"card\" aria-labelledby=\"catalog-entry-{i}\"><p class=\"eyebrow\">{} · {}</p><h2 id=\"catalog-entry-{i}\"><a href=\"{}\">{}</a></h2><p class=\"meta\">{} · {}</p><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p><p>{}</p><p class=\"small\">{}</p><ul class=\"actions\"><li><a class=\"primary\" href=\"{}\">Đọc văn bản</a></li><li><a href=\"{}\">Hồ sơ nguồn</a></li></ul></section>",
                 esc(&doc.kind), esc(&d.number), esc(&doc.route), esc(&d.title), esc(&d.issuer),
                 esc(d.issued_on.as_deref().unwrap_or("Ngày ban hành chưa rõ")),
                 esc(&doc.coverage_note), esc(doc.document.attribution()),

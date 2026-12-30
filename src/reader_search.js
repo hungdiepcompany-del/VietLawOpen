@@ -54,6 +54,27 @@ const ReaderSearch = (() => {
     hits.sort((a,b)=>a.rank-b.rank||b.score-a.score||cmp(b.issued_on||"",a.issued_on||"")||cmp(a.doc_key,b.doc_key));
     return {guidance:false,hits};
   }
+  // Verify exact immutable index bytes before interpreting legal search data.
+  // Bounded streaming read stops oversized bodies; static catalog remains usable.
+  async function loadIndex(response,release,expectedHash){
+    const hex=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s),limit=4*1024*1024;
+    if(!response.ok||!hex(release)||!hex(expectedHash)||!globalThis.crypto?.subtle||!response.body)throw Error("index");
+    const declared=response.headers.get("content-length");
+    if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>limit))throw Error("size");
+    const stream=response.body.getReader(),chunks=[];let total=0;
+    try{
+      for(;;){const {done,value}=await stream.read();if(done)break;
+        if(!(value instanceof Uint8Array)||value.byteLength>limit-total)throw Error("size");
+        total+=value.byteLength;chunks.push(value);
+      }
+    }catch(e){await stream.cancel().catch(()=>{});throw e;}finally{stream.releaseLock();}
+    const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+    const actual=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+    if(actual!==expectedHash)throw Error("digest");
+    const v=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+    if(v.schema_version!==1||v.release_id!==release||!Array.isArray(v.rows)||!v.rows.length||v.rows.length>256)throw Error("schema");
+    return v;
+  }
   function mount(){
     const form=document.getElementById("doc-search");if(!form)return;
     const get=id=>document.getElementById("doc-search-"+id), status=get("status"), list=get("results"), more=get("more");
@@ -77,14 +98,11 @@ const ReaderSearch = (() => {
       }catch(e){status.textContent=e.message;}
     });
     status.textContent="Đang tải chỉ mục văn bản…";
-    fetch("/search-index.json",{credentials:"same-origin",redirect:"error"}).then(async r=>{
-      if(!r.ok)throw Error("index");
-      const body=await r.text();if(new TextEncoder().encode(body).length>4*1024*1024)throw Error("size");
-      const v=JSON.parse(body);if(v.schema_version!==1||!(/^[a-f0-9]{64}$/.test(v.release_id))||!Array.isArray(v.rows)||v.rows.length>256)throw Error("schema");
+    fetch("/search-index.json",{credentials:"same-origin",redirect:"error"}).then(r=>loadIndex(r,form.dataset.release,form.dataset.indexSha)).then(v=>{
       index=v;get("controls").disabled=false;status.textContent="Nhập từ khóa hoặc chọn bộ lọc.";
-    }).catch(()=>{status.textContent="Không tải được chỉ mục. Bạn vẫn có thể đọc danh mục văn bản bên dưới.";});
+    }).catch(()=>{status.textContent="Không tải hoặc xác minh được chỉ mục. Bạn vẫn có thể đọc danh mục văn bản bên dưới.";});
   }
-  return {search,mount};
+  return {search,mount,loadIndex};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=ReaderSearch;
 if(typeof document!=="undefined")ReaderSearch.mount();
