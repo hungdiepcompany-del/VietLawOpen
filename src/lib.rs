@@ -8,6 +8,7 @@ pub mod model;
 pub mod persistence;
 pub mod reader_view;
 pub mod real_reader;
+pub mod reviewed_summary;
 pub mod search;
 pub mod search_view;
 pub mod snapshot;
@@ -16,3 +17,5 @@ pub mod summary;
 pub mod summary_worker;
 pub mod validity;
 pub mod vbpl;
+
+pub mod source_queue;
