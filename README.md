@@ -35,3 +35,7 @@ Cùng lệnh build_reader (thư mục mới) tạo 12 trang HTML, JS và JSON ch
 ### Bản đọc thử 8 văn bản đã đối chiếu (nhánh phát triển)
 
 Cùng ví dụ `build_reader` xuất 16 trang HTML và 2 tệp tìm kiếm cùng nguồn, 77 mục văn bản theo 7 nhóm. Có văn bản của Khánh Hòa với giới hạn địa phương hiển thị rõ; văn bản lao động có ngày bắt đầu ghi trong bản gốc 01/03/2027, chưa xác minh hiệu lực hiện tại. [Checkpoint 8 nguồn](docs/checkpoints/EIGHT-READER-PROVINCIAL.md), [biên nhận preview 4 nguồn đã triển khai](docs/checkpoints/MULTI-READER-PREVIEW-DEPLOYED.md) và [ứng viên tóm tắt AI duy nhất, chưa bật](docs/checkpoints/FIRST-AI-SECTION-CANDIDATE.md). Chưa có kết quả AI thật, chưa triển khai bản 8 nguồn lên Firebase, chưa xác minh hiệu lực hiện tại. Không suy diễn từ ngày ban hành hoặc thời điểm được ghi trong văn bản.
+
+### Bản 9 văn bản (nhánh phát triển)
+
+Thêm TT47/2019/TT-BTC đầy đủ biểu phí và ghi chú văn bản gốc về đăng ký doanh nghiệp, không suy ra phí hiện hành hay phí hộ kinh doanh. 89 mục văn bản và 32 quan hệ nguồn có giới hạn rõ. [Checkpoint](docs/checkpoints/TT47-NINE-READER.md). Không có kết quả AI thật được công bố; không tự động thu thập hay triển khai.

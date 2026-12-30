@@ -33,7 +33,7 @@ struct Spec {
     pages: u32,
     sections: usize,
 }
-const SPECS: [Spec; 8] = [
+const SPECS: [Spec; 9] = [
     Spec {
         data: TT_DATA,
         sha: APPROVED_DATA_SHA256,
@@ -161,6 +161,22 @@ const SPECS: [Spec; 8] = [
         kind: "Nghị quyết",
         pages: 3,
         sections: 5,
+    },
+    Spec {
+        data: include_str!("../data/approved/tt-47-2019-tt-btc.json"),
+        sha: "31972bf2693a37c5a76c5c26d261c1714b9b64310cc4b9e051112122edb708ac",
+        pdf: "https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/08/47-btc.signed.pdf",
+        portal: "https://vanban.chinhphu.vn/?docid=197642&pageid=27160",
+        pdf_sha: "b44a90765d7b8cbea1294299701a4a6337959d3605e5506203f2c7ef89b2c73f",
+        key: "chinhphu:197642",
+        number: "47/2019/TT-BTC",
+        issuer: "Bộ Tài chính",
+        date: "2019-08-05",
+        start: "2019-09-20",
+        slug: "tt-47-2019-tt-btc",
+        kind: "Thông tư",
+        pages: 5,
+        sections: 12,
     },
 ];
 #[derive(Deserialize)]
@@ -486,19 +502,19 @@ mod tests {
         );
         assert!(load_exact(&SPECS[0], &TT_DATA.replace("2025-09-05", "2017-03-31")).is_err());
         let docs = load_registry().unwrap();
-        assert_eq!(docs.len(), 8);
+        assert_eq!(docs.len(), 9);
         assert_eq!(
             docs.iter()
                 .map(|d| d.document.text().sections.len())
                 .sum::<usize>(),
-            77
+            89
         );
     }
     #[test]
     fn output_reader_has_all_anchors_and_caveats() {
         let docs = load_registry().unwrap();
         let p = pages().unwrap();
-        assert_eq!(p.len(), 18);
+        assert_eq!(p.len(), 19);
         for d in docs {
             let h = &p[&format!("{}index.html", d.route.trim_start_matches('/'))];
             for s in &d.document.text().sections {
@@ -517,7 +533,7 @@ mod tests {
             assert!(!h.contains("<img"));
         }
         let index: serde_json::Value = serde_json::from_str(&p["search-index.json"]).unwrap();
-        assert_eq!(index["rows"].as_array().unwrap().len(), 8);
+        assert_eq!(index["rows"].as_array().unwrap().len(), 9);
         for row in index["rows"].as_array().unwrap() {
             let route = row["route"].as_str().unwrap();
             assert!(p.contains_key(&format!("{}index.html", route.trim_start_matches('/'))));
@@ -548,7 +564,7 @@ mod tests {
         let x = build_reader(&a).unwrap();
         let y = build_reader(&b).unwrap();
         assert_eq!(x, y);
-        assert_eq!(x.len(), 18);
+        assert_eq!(x.len(), 19);
         for f in &x {
             assert_eq!(
                 sha256(&fs::read(a.join(&f.relative_path)).unwrap()),
