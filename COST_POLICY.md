@@ -11,3 +11,5 @@ Không liên kết thanh toán, nâng Blaze, bật trial tự gia hạn, dùng k
 - [ ] Từ 80% hạn mức đo được, hoãn việc phụ. Từ 95%, ngừng tác vụ tiêu hao tương ứng. Không tự nâng gói khi mất dịch vụ.
 
 Đối chiếu [Firebase](https://firebase.google.com/pricing), [Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [Apps Script](https://developers.google.com/apps-script/guides/services/quotas). Miễn phí không bảo đảm uptime.
+
+AI lô sử dụng quota chia sẻ Free đã kiểm chứng, tối đa gate nội bộ 6 lượt/ngày (960 neurons dự trữ, 160/lượt; trần 1.000); có thể thấp hơn theo quota còn lại. Không tạo worker/cron, tài khoản hoặc gói trả phí trước khi xác nhận free và quyền. Không giả mạo AI; không có summary thì giữ toàn văn.

@@ -27,3 +27,5 @@ git diff --check
 - [ ] Bổ sung kiểm thử hồi quy, rà diff và loại bỏ khóa, email riêng, log gốc, dữ liệu người dùng. Không đưa tệp build vào Git.
 - [ ] Báo PASS / FAIL / NOT RUN kèm lệnh, SHA, bằng chứng và việc còn lại theo mẫu PR. Chỉ đánh dấu hoàn thành khi đủ bằng chứng.
 - [ ] Sau mỗi mục, chuyển ngay sang mục độc lập tiếp theo trong phạm vi được giao. Khi vướng quyền, chi phí hoặc nguồn chưa rõ, dừng phần bị vướng và ghi cách giải quyết. Không tự merge, deploy hay thay đổi quyền khi chưa được phép.
+
+Tác vụ corpus/AI/menu: đọc [CORPUS](docs/CORPUS.md), [AI-SUMMARY](docs/AI-SUMMARY.md); không làm lại parser/validity/snapshot đã kiểm thử. Quyền text khác quyền bulk; không public ứng viên chưa đủ quyền và đối chiếu. Không tóm tắt giả, gán hiệu lực từ AI hoặc phân loại đối tượng bằng suy đoán. Mỗi lane có anchor, bằng chứng và checkpoint.

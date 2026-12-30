@@ -10,3 +10,8 @@
 - [ ] P3. Chạy thử cập nhật cloud mỗi giờ trong 24 giờ. Ghi số lượt, độ trễ, hạn mức và kết quả phục hồi.
 - [ ] P4. Phát hành Firebase Spark sau kiểm tra chi phí, bảo mật, mobile và rollback.
 - [ ] P5. Thử bản tin AI kèm nguồn. Khi tắt AI, tra cứu cơ bản vẫn hoạt động.
+
+## Lane cập nhật 30/12
+- [ ] P1 corpus đầu: toàn văn chính thức đã đối chiếu đủ, hồ sơ quyền/nguồn và tình trạng hiệu lực độc lập.
+- [ ] P2: trang đọc tại hệ thống, search thật, menu 7 nhóm từ cùng corpus, không fake nội dung.
+- [ ] P5 AI lane song song sau P1 corpus đầu: chạy worker Free thực, tóm tắt đúng version/anchor, quality gate; không phụ thuộc AI cho toàn văn.

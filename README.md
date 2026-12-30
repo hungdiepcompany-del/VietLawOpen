@@ -1,6 +1,6 @@
 # VietLawOpen
 
-Tra cứu pháp luật Việt Nam miễn phí, không cần tài khoản. Bản đầu là danh mục nguồn chính thức. Tìm kiếm nội bộ, cập nhật theo giờ và AI vẫn đang ở giai đoạn thiết kế.
+Mục tiêu: tra cứu và đọc toàn văn pháp luật Việt Nam được kiểm chứng ngay trên VietLawOpen, tóm tắt AI theo chứng cứ, miễn phí và không cần tài khoản. Bản đầu là danh mục nguồn chính thức. Tìm kiếm nội bộ, cập nhật theo giờ và AI vẫn đang ở giai đoạn thiết kế.
 
 ## Chạy thử
 
@@ -21,3 +21,5 @@ Chạy `cargo run --locked --offline --example import_synthetic -- tests/fixture
 - [Lộ trình nghiệm thu](docs/ROADMAP.md)
 
 Bộ UI UX Pro Max trong .agents/skills giữ giấy phép riêng của Next Level Builder. Chủ dự án chưa chọn giấy phép cho mã mới. Không suy diễn quyền tái phân phối từ việc kho công khai.
+
+[Toàn văn, nhóm đối tượng và AI](docs/CORPUS.md) · [AI worker Free](docs/AI-SUMMARY.md). Preview hiện tại chỉ là danh mục nguồn, chưa có corpus/tra cứu nội bộ.

@@ -21,3 +21,5 @@ Mọi ngưỡng dưới đây là mục tiêu kiểm thử. Chỉ cập nhật [
 - Chi phí, giới hạn còn lại, lỗi tồn đọng, cách khôi phục và tác vụ đủ điều kiện tiếp theo
 
 Cho phép thử song song bằng dữ liệu giả. Không đánh dấu P3 khi chỉ có mô phỏng hoặc P4 khi mới build. Nếu chưa duyệt phát hành, ghi PARTIAL và tiếp tục kiểm thử độc lập.
+
+Toàn văn/AI/menu: kiểm scope quyền, SHA PDF, đủ điều/phụ lục trước khi gọi full text, giữ URL gốc và ngày chính xác. Cùng release ID/index/document/summary; no redirect bắt buộc, tag đối tượng anchor+quote+rationale, empty state và responsive. AI thực có receipt/model/prompt hash/phiên bản, từng ý có quote chính xác và kiểm ngữ nghĩa; Free proof quota actual, atomic reserve, hết quota giữ toàn văn. Fixture không chứng minh AI đã chạy hoặc legal status.

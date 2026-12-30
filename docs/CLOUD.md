@@ -24,3 +24,6 @@ CI chỉ kiểm thử và build đầu vào đã duyệt. PR không có quyền 
 Tính trước 24 × số nguồn × số trang trung bình, cộng truy vấn kiểm tra lại, retry và chi phí ghi. Ví dụ thử nghiệm 2 nguồn × 3 trang × 24 = 144 lượt tải danh sách mỗi ngày, chưa tính chi tiết. So từng tài nguyên với hạn mức thực còn lại của tài khoản. Đặt giới hạn mỗi lượt theo phần ngân sách còn lại chia cho số lượt còn lại. Không chứng minh được mức miễn phí thì giữ tắt.
 
 Khi lỗi phát hành, khóa đường xuất bản, phục hồi release Hosting trước đã kiểm tra, xác thực trang và chỉ mục cùng release_id. Không lùi cursor thu thập. Dùng batch_id để phát lại có kiểm soát. Khi tắt lịch, vô hiệu hóa scheduler Actions và kiểm tra không còn lượt mới (nếu dùng Apps Script dự phòng, xóa trigger do đúng tài khoản tạo), giữ lịch sử riêng phục vụ điều tra. Không tạo commit giả để né tự tắt sau 60 ngày; theo dõi độ cũ và kích hoạt lại hợp lệ khi cần.
+
+## AI lô thay đổi
+GitHub điều phối theo giờ (khi được phép) thay vì tiêu thêm cron Cloudflare. Xác minh account Free, model Free, quota thực và reserve nguyên tử/lưu bền trước gửi. Cloudflare Workers AI Free là lựa chọn đề xuất; không credential/transport thật hiện tại. Chỉ nguồn hợp pháp đã duyệt, không truy vấn riêng tư; tóm tắt đúng version, kiểm ngữ nghĩa rồi publish. Hết hạn mức hoãn. [AI-SUMMARY](AI-SUMMARY.md).

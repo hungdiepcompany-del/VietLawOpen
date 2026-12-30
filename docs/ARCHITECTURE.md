@@ -41,3 +41,6 @@ Dùng /r/{release_id}/ cho chỉ mục và nội dung. Trang đầu trỏ đúng
 | Cloud | cloud/, tests/cloud/ | Mô phỏng ngay. Nguồn thật cần P0b.2 |
 
 Mỗi nhánh xuất phát từ cùng SHA hợp đồng. Đổi kiểu phải có PR hợp đồng trước, kèm mẫu cũ và mới, chiến lược đọc lại hoặc build lại. Ghép theo thứ tự kiểu và mẫu → parser và hiệu lực → chỉ mục và UI → kiểm thử đầu cuối. Cloud thử riêng đến khi định dạng trao đổi đạt. Không dùng tên agent để suy ra quyền truy cập.
+
+## Đích sản phẩm cập nhật
+Trang detail trên hệ thống gồm toàn văn đã duyệt, menu nhóm đối tượng từ cùng corpus, tìm kiếm và AI tóm tắt từng phiên bản có chứng cứ. Link gốc dùng xác minh, không chuyển người dùng ra ngoài để đọc bắt buộc. [Hợp đồng CORPUS](CORPUS.md) mô tả mô-đun Rust corpus/document_view/audience/summary/summary_worker. Chỉ publish release bất biến có nội dung/rights đủ, no demo trong dist.
