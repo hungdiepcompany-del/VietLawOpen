@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 pub enum Provider {
     GovernmentPortal,
     KhanhHoaGazette,
+    HuePortal,
 }
 
 /// Schema v1: a manual metadata observation, never an entitlement to fetch
@@ -66,6 +67,10 @@ fn hash(bytes: &[u8]) -> String {
         .collect()
 }
 fn government_observed_url(url: &str, id: &str) -> bool {
+    // Only the exact alternate host locator already reviewed for TT130.
+    if id == "193144" && url == "https://chinhphu.vn/default.aspx?docid=193144&pageid=27160" {
+        return true;
+    }
     if !strict_url(url, "vanban.chinhphu.vn") {
         return false;
     }
@@ -83,6 +88,23 @@ fn government_observed_url(url: &str, id: &str) -> bool {
         .filter_map(|pair| pair.strip_prefix("docid="));
     ids.next() == Some(id) && ids.next().is_none()
 }
+// Individual reviewed records only. This is not a host-wide permission
+// to request, ingest, or publish documents. Pin the reviewed baseline digest;
+// a later observed digest for the exact URL is a private review candidate.
+fn hue_reviewed_source(id: &str) -> Option<(&'static str, &'static str)> {
+    match id {
+        "45261" => Some((
+            "https://hue.gov.vn/Portals/0/VBPL/Nam2024/T11/000.00.00.K57-21-2024-NQ-HDND-2024-PL1.pdf",
+            "6135d9556a8e19105fba4c4980903db04aafa1ca2c1fa39246d743a5a59f5ac7",
+        )),
+        "63048" => Some((
+            "https://hue.gov.vn/Portals/0/Uploads/VBPL/Nam2026/Thang8/000.00.00.K57-35-2026-NQ-HDND-2026-PL1.pdf",
+            "79b9eaa42c951200aca89c5d97378b55179018f3e91cde1704186df11bb9ee68",
+        )),
+        _ => None,
+    }
+}
+
 fn strict_url(url: &str, host: &str) -> bool {
     let prefix = format!("https://{host}/");
     let Some(path) = url.strip_prefix(&prefix) else {
@@ -101,6 +123,7 @@ impl Receipt {
         let ns = match self.provider {
             Provider::GovernmentPortal => "chinhphu",
             Provider::KhanhHoaGazette => "congbaokhanhhoa",
+            Provider::HuePortal => "huegov",
         };
         format!("{ns}:{}", self.source_id)
     }
@@ -126,6 +149,14 @@ impl Receipt {
         {
             return Err(CorpusError("invalid manual source receipt"));
         }
+        if self.provider == Provider::GovernmentPortal && id == "219043" {
+            // NĐ301 has a main PDF and a distinct annex PDF. Receipt v1 cannot
+            // represent both digests, so a single-PDF observation cannot be
+            // labeled unchanged. Defer to manual multi-component review.
+            return Err(CorpusError(
+                "source requires manual multi-component PDF review",
+            ));
+        }
         let good_url = match self.provider {
             Provider::GovernmentPortal => {
                 // Canonical record identity for queue deduplication. Preserve exact
@@ -137,6 +168,15 @@ impl Receipt {
                         .as_ref()
                         .is_none_or(|u| strict_url(u, "datafiles.chinhphu.vn"))
             }
+            Provider::HuePortal => hue_reviewed_source(id).is_some_and(|(exact_pdf, _)| {
+                self.portal_url
+                    == format!(
+                        "https://hue.gov.vn/Trang-chu/He-thong-van-ban-phap-luat/doc/all/vb/{id}"
+                    )
+                    && self.observed_portal_url == self.portal_url
+                    && self.jurisdiction == "Huế"
+                    && self.pdf_url.as_ref().is_none_or(|u| u == exact_pdf)
+            }),
             Provider::KhanhHoaGazette => {
                 self.portal_url
                     == format!("https://congbao.khanhhoa.gov.vn/noi-dung-van-ban/vanbanid/{id}")
@@ -185,6 +225,12 @@ pub fn compare(
     let mut baseline = BTreeMap::new();
     for r in reviewed_baseline {
         let digest = r.metadata_digest()?;
+        if r.provider == Provider::HuePortal
+            && !hue_reviewed_source(&r.source_id)
+                .is_some_and(|(_, pin)| r.pdf_sha256.as_deref() == Some(pin))
+        {
+            return Err(CorpusError("Huế baseline must match reviewed PDF digest"));
+        }
         if r.pdf_sha256.is_none() || baseline.insert(r.source_key(), (r, digest)).is_some() {
             return Err(CorpusError("baseline missing PDF or duplicate identity"));
         }
@@ -302,5 +348,98 @@ mod tests {
         assert!(compare(&[q.clone()], &[]).is_err());
         q.jurisdiction = "Khánh Hòa".into();
         assert!(compare(&[q], &[]).is_ok());
+    }
+    fn hue_sample(id: &str) -> Receipt {
+        let (url, sha) = hue_reviewed_source(id).unwrap();
+        let mut r = sample();
+        r.provider = Provider::HuePortal;
+        r.source_id = id.into();
+        r.portal_url =
+            format!("https://hue.gov.vn/Trang-chu/He-thong-van-ban-phap-luat/doc/all/vb/{id}");
+        r.observed_portal_url = r.portal_url.clone();
+        r.jurisdiction = "Huế".into();
+        r.pdf_url = Some(url.into());
+        r.pdf_sha256 = Some(sha.into());
+        r
+    }
+
+    #[test]
+    fn hue_exact_sources_private_changes_only() {
+        for id in ["45261", "63048"] {
+            let r = hue_sample(id);
+            let mut q = r.clone();
+            q.observed_on = "2026-12-31".into();
+            let baseline = std::slice::from_ref(&r);
+            let result = compare(std::slice::from_ref(&q), baseline).unwrap();
+            assert_eq!(result[0].source_key, format!("huegov:{id}"));
+            assert_eq!(result[0].disposition, Disposition::UnchangedObservation);
+            q.pdf_sha256 = Some("0".repeat(64));
+            assert_eq!(
+                compare(std::slice::from_ref(&q), baseline).unwrap()[0].disposition,
+                Disposition::ChangedReviewRequired
+            );
+            assert_eq!(
+                compare(std::slice::from_ref(&q), &[]).unwrap()[0].disposition,
+                Disposition::NewReviewRequired
+            );
+            assert!(compare(&[], std::slice::from_ref(&q)).is_err());
+            q.pdf_sha256 = None;
+            q.pdf_url = None;
+            assert_eq!(
+                compare(std::slice::from_ref(&q), baseline).unwrap()[0].disposition,
+                Disposition::MissingPdfEvidence
+            );
+            let mut q = r.clone();
+            q.jurisdiction = "Toàn quốc".into();
+            assert!(compare(&[q], baseline).is_err());
+            let mut q = r.clone();
+            q.pdf_url = Some("https://hue.gov.vn/unreviewed.pdf".into());
+            assert!(compare(&[q], baseline).is_err());
+            let mut q = r.clone();
+            q.observed_portal_url = format!("{}?alternate=1", q.portal_url);
+            assert!(compare(&[q], baseline).is_err());
+            let mut q = r.clone();
+            q.source_id = "99999".into();
+            q.portal_url =
+                "https://hue.gov.vn/Trang-chu/He-thong-van-ban-phap-luat/doc/all/vb/99999".into();
+            q.observed_portal_url = q.portal_url.clone();
+            assert!(compare(&[q], &[]).is_err());
+        }
+    }
+
+    #[test]
+    fn bundle_identity_defers_and_nullable_dates_remain_supported() {
+        let mut r = sample();
+        r.source_id = "219043".into();
+        r.portal_url = "https://vanban.chinhphu.vn/?docid=219043&pageid=27160".into();
+        r.observed_portal_url = r.portal_url.clone();
+        assert_eq!(
+            compare(&[r], &[]).unwrap_err().0,
+            "source requires manual multi-component PDF review"
+        );
+        let mut r = sample();
+        r.issued_on = None;
+        r.stated_effective_on = None;
+        assert_eq!(
+            compare(&[r], &[]).unwrap()[0].disposition,
+            Disposition::NewReviewRequired
+        );
+    }
+
+    #[test]
+    fn tt130_exact_reviewed_alias_only() {
+        let mut r = sample();
+        r.source_id = "193144".into();
+        r.portal_url = "https://vanban.chinhphu.vn/?docid=193144&pageid=27160".into();
+        r.observed_portal_url = "https://chinhphu.vn/default.aspx?docid=193144&pageid=27160".into();
+        assert_eq!(
+            compare(std::slice::from_ref(&r), &[]).unwrap()[0].source_key,
+            "chinhphu:193144"
+        );
+        r.observed_portal_url.push_str("&extra=1");
+        assert!(compare(&[r], &[]).is_err());
+        let mut r = sample();
+        r.observed_portal_url = "https://chinhphu.vn/default.aspx?docid=123&pageid=27160".into();
+        assert!(compare(&[r], &[]).is_err());
     }
 }

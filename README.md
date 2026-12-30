@@ -57,3 +57,7 @@ Thêm toàn văn gốc NQ21/2024/NQ-HĐND và NQ35/2026/NQ-HĐND về lệ phí 
 ### Bản 15 văn bản đã đối chiếu (nhánh phát triển)
 
 Thêm toàn văn hợp nhất Luật Hôn nhân và gia đình 121/VBHN-VPQH xác thực 27/08/2025: 133 điều, 3 chú thích, đủ 40 trang, gồm trang cuối đọc từ bản quét. Giữ riêng bản gốc 2014 và liên kết chính xác sửa cụm từ tại khoản 3 Điều 123 theo Luật 81/2025/QH15 từ mốc 01/07/2025. Không đặt ngày hiệu lực riêng cho bản hợp nhất, không kết luận hiệu lực hiện tại. 15 văn bản, 450 mục, 7 nhóm, chưa triển khai bản mới. [Checkpoint](docs/checkpoints/VBHN121-LAW81-FIFTEEN-READER.md).
+
+### Biên nhận thay đổi nguồn ngoại tuyến
+
+Chạy riêng `cargo run --locked --offline --example source_queue -- /duong-dan-rieng/receipts.json` với metadata đã đối chiếu và bằng chứng PDF; đọc kết quả so sánh ở stdout, không nhập tự động vào kho. Hỗ trợ đúng từng hồ sơ Huế đã kiểm chứng; NĐ301 nhiều PDF vẫn chờ định dạng đầy đủ. [CLI và kiểm tra](docs/checkpoints/SOURCE-QUEUE-CLI.md), [quyền nguồn và hạn mức](docs/checkpoints/SOURCE-PERMISSION-RATE-POLICY.md). Chưa bật nguồn thu thập định kỳ, quyền RSS/ASMX còn phải xác minh.

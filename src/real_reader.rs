@@ -360,6 +360,10 @@ pub struct VerifiedReaderDocument {
     pub(crate) page_count: u32,
 }
 impl VerifiedReaderDocument {
+    /// Read-only identity/provenance for private offline review queues; never admission.
+    pub fn corpus_document(&self) -> &CorpusDocument {
+        &self.document
+    }
     /// Exact component-relative physical pages; never concatenate PDF pages.
     /// Legacy documents keep their single-file location and source-proof path.
     pub fn component_pages(&self, anchor: &str) -> Option<(&str, &str, &[u32])> {
