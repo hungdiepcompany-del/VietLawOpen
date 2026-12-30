@@ -1,5 +1,7 @@
 # Kiểm chứng dữ liệu
 
+Áp dụng [mô hình v1](DATABASE.md) và [quy tắc hiệu lực](VALIDITY.md) cho từng phiên bản.
+
 Ưu tiên vbpl.vn, vanban.chinhphu.vn và congbao.chinhphu.vn. Trước khi thu thập, ghi điều kiện sử dụng, quyền lưu và công bố lại, giới hạn truy cập và ví dụ URL. Khi chưa rõ, chỉ liên kết nguồn.
 
 - [ ] Lưu ID nguồn, số hiệu, cơ quan, loại, tiêu đề, ngày ban hành, ngày hiệu lực, URL gốc, thời điểm lấy UTC, mã kiểm tra nội dung và phiên bản.
