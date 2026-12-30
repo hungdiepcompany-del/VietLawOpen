@@ -21,3 +21,5 @@ pub mod vbpl;
 pub mod source_queue;
 
 pub mod additive_relations;
+
+pub mod source_bundle;
