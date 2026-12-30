@@ -189,7 +189,7 @@ pub fn render_catalog(
     facet: Audience,
     release_id: &str,
     index_sha: &str,
-) -> String {
+) -> Result<String, crate::corpus::CorpusError> {
     let mut h = begin(facet.label());
     let mut seen = BTreeSet::new();
     let unique: Vec<_> = docs
@@ -223,16 +223,17 @@ pub fn render_catalog(
         for (i, doc) in selected.iter().enumerate() {
             let d = doc.document.text();
             write!(&mut h,
-                "<section class=\"card\" aria-labelledby=\"catalog-entry-{i}\"><p class=\"eyebrow\">{} · {}</p><h2 id=\"catalog-entry-{i}\"><a href=\"{}\">{}</a></h2><p class=\"meta\">{} · {}</p><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p><p>{}</p><p class=\"small\">{}</p><ul class=\"actions\"><li><a class=\"primary\" href=\"{}\">Đọc văn bản</a></li><li><a href=\"{}\">Hồ sơ nguồn</a></li></ul></section>",
+                "<section class=\"card\" aria-labelledby=\"catalog-entry-{i}\"><p class=\"eyebrow\">{} · {}</p><h2 id=\"catalog-entry-{i}\"><a href=\"{}\">{}</a></h2><p class=\"meta\">{} · {}</p><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p>{}<p>{}</p><p class=\"small\">{}</p><ul class=\"actions\"><li><a class=\"primary\" href=\"{}\">Đọc văn bản</a></li><li><a href=\"{}\">Hồ sơ nguồn</a></li></ul></section>",
                 esc(&doc.kind), esc(&d.number), esc(&doc.route), esc(&d.title), esc(&d.issuer),
                 esc(d.issued_on.as_deref().unwrap_or("Ngày ban hành chưa rõ")),
+                crate::source_status_events::render_notice(doc, true)?,
                 esc(&doc.coverage_note), esc(doc.document.attribution()),
                 esc(&doc.route), esc(doc.document.source_url())
             ).unwrap();
         }
     }
     end(&mut h, None);
-    h
+    Ok(h)
 }
 
 pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::corpus::CorpusError> {
@@ -264,6 +265,7 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::co
         esc(d.stated_effective_on.as_deref().unwrap_or("Chưa xác minh"))
     )
     .unwrap();
+    h.push_str(&crate::source_status_events::render_notice(doc, false)?);
     h.push_str("<nav class=\"reader-jump\" aria-label=\"Đi nhanh trong văn bản\"><ul class=\"actions\"><li><a href=\"#reader-toc\">Mục lục</a></li><li><a href=\"#fulltext\">Đọc nội dung</a></li>");
     if let Some(bundle) = doc.document.source_bundle()
         && let Some(first_annex) = bundle

@@ -577,12 +577,12 @@ pub fn pages() -> Result<BTreeMap<String, String>, CorpusError> {
     );
     out.insert(
         "index.html".into(),
-        crate::reader_view::render_catalog(&docs, Audience::All, &release, &index_sha),
+        crate::reader_view::render_catalog(&docs, Audience::All, &release, &index_sha)?,
     );
     for facet in Audience::ALL {
         out.insert(
             format!("catalog/{}/index.html", facet.slug()),
-            crate::reader_view::render_catalog(&docs, facet, &release, &index_sha),
+            crate::reader_view::render_catalog(&docs, facet, &release, &index_sha)?,
         );
     }
     for doc in &docs {

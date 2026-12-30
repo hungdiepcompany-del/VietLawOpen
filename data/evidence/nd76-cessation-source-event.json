@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "event_kind": "express_whole_document_cessation",
+  "event_on": "2026-10-05",
+  "reviewed_on": "2026-12-30",
+  "target_key": "chinhphu:210543",
+  "target_number": "76/2024/NĐ-CP",
+  "target_record_sha256": "afeb4f16ff6f280728a2d2831c016358ed8994bfc331dddfb0ac7bfd871a85c2",
+  "target_pdf_sha256": "df1bf46267d805db185e1163335f40392fdc1fc120f710e38dcf9140916c8cab",
+  "target_scope": "whole_document",
+  "source_number": "335/2026/NĐ-CP",
+  "source_key": "chinhphu:219249",
+  "source_issuer": "Chính phủ",
+  "source_issued_on": "2026-08-21",
+  "current_status": "unknown_unchecked_later_history",
+  "source_gate": "two_independent_official_editions_bare_normative_evidence_only",
+  "source_editions": [
+    {
+      "kind": "government",
+      "record_url": "https://vanban.chinhphu.vn/?classid=0&docid=219249&pageid=27160",
+      "pdf_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/8/335_2026_nd-cp_21082026-signed.signed.pdf",
+      "pdf_sha256": "99d38442ffc567a3787e0aee2b46fdea4acff1ced29f247ab33c7bfd1cf79120",
+      "bytes": 18429118,
+      "page_count": 49,
+      "physical_pages": [
+        27,
+        28
+      ],
+      "printed_pages": [
+        27,
+        28
+      ],
+      "attribution": "Cục Thông tin và Truyền thông Chính phủ (www.chinhphu.vn)",
+      "signature_note": "Hai chữ ký SHA-256 hợp lệ về tính toàn vẹn; chữ ký thứ hai bao phủ toàn tệp; tổ chức phát hành chứng thư chưa xác minh."
+    },
+    {
+      "kind": "gazette",
+      "record_url": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-335-2026-nd-cp-470340.htm",
+      "pdf_url": "https://congbaocdn.chinhphu.vn/180507251028987904/2026/9/4/470340-1787910774_v1_1788515197_signed.pdf",
+      "pdf_sha256": "b54684992d9da703dd7bb4f9d6325ce95b6e924d289d037ce125b1412da2738a",
+      "bytes": 964019,
+      "page_count": 48,
+      "physical_pages": [
+        27,
+        28
+      ],
+      "printed_pages": [
+        29,
+        30
+      ],
+      "attribution": "Công báo (congbao.chinhphu.vn), số 500 ngày 05/09/2026",
+      "signature_note": "Chữ ký SHA-256 hợp lệ về tính toàn vẹn và bao phủ toàn tệp; tổ chức phát hành chứng thư chưa xác minh."
+    }
+  ],
+  "article_32_1": "1. Nghị định này có hiệu lực thi hành từ ngày 05 tháng 10 năm 2026.",
+  "article_32_2": "2. Nghị định số 20/2021/NĐ-CP ngày 15 tháng 3 năm 2021 của Chính phủ quy định chính sách trợ giúp xã hội đối với đối tượng bảo trợ xã hội; Nghị định số 76/2024/NĐ-CP ngày 01 tháng 7 năm 2024 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 20/2021/NĐ-CP ngày 15 tháng 3 năm 2021 của Chính phủ quy định chính sách trợ giúp xã hội đối với đối tượng bảo trợ xã hội; Điều 5, Điều 6, Điều 7, Điều 8, Điều 9 và Điều 10 Nghị định số 147/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định về phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Y tế hết hiệu lực kể từ ngày Nghị định này có hiệu lực.",
+  "transitional_caveat": "Khoản 3–5 Điều 32 quy định các mức tương ứng và việc thực hiện từ 01/07/2026, không phải ngày hết hiệu lực. Điều 33 quy định chuyển tiếp cho hồ sơ đã được tiếp nhận trước ngày có hiệu lực nhưng chưa ban hành quyết định. Không suy ra mức hưởng, điều kiện cá nhân hoặc hiệu lực hiện thời của văn bản khác.",
+  "review_boundary": "Chưa rà soát đầy đủ mọi sự kiện hiệu lực sau 05/10/2026; đây là chứng cứ chấm dứt hiệu lực theo văn bản ban hành, không khẳng định trạng thái pháp lý hiện tại của toàn bộ hệ thống."
+}
