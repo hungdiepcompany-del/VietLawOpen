@@ -1,6 +1,6 @@
 # Vận hành cloud
 
-Hiện tại CI chỉ kiểm tra Rust trên push và pull request. firebase.json chỉ mô tả thư mục xuất bản. Chưa liên kết dự án Firebase, chưa có lịch chạy.
+Hiện tại CI chỉ kiểm tra Rust trên push và pull request. firebase.json chỉ mô tả thư mục xuất bản. Cấu hình .firebaserc chọn vietlawopen. Chưa triển khai Hosting hoặc bật lịch chạy. Kiểm tra lại tài khoản, gói Spark và site trước khi phát hành.
 
 ## Luồng dự kiến
 
