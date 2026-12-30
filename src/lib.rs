@@ -23,3 +23,5 @@ pub mod source_queue;
 pub mod additive_relations;
 
 pub mod source_bundle;
+
+pub mod bundle_relations;

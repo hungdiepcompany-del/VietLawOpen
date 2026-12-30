@@ -45,6 +45,11 @@ ul,ol{padding-inline-start:1.35rem}
 .source-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;margin:12px 0 0;tab-size:2}
 .source-page{padding-left:0;font-size:.94rem}
 .toc{min-width:0}
+.reader-jump,.reader-return{margin-block:12px}
+.reader-return a{display:inline-flex;align-items:center;min-height:44px;font-size:.94rem}
+#reader-toc,#fulltext,.reader article{scroll-margin-top:12px}
+#reader-toc:target summary{outline:2px solid var(--link);outline-offset:3px}
+.toc h3{font-size:1rem;margin:16px 0 8px}
 .toc summary{cursor:pointer;min-height:44px;display:list-item; padding-block:10px;font-weight:700}
 .toc ol{margin:8px 0}
 .toc li+li{border-top:1px solid var(--line)}
@@ -71,15 +76,15 @@ footer{border-top:1px solid var(--line);padding-block:20px;background:#fff;font-
 footer p{margin-bottom:8px}
 @media(min-width:768px){.wrap{padding-inline:24px}.panel,.card,.notice{padding:24px}dl{grid-template-columns:max-content minmax(0,1fr);column-gap:20px}dd{margin-top:8px}}
 @media(min-width:1024px){.read-grid{grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:32px}.toc{grid-column:2;grid-row:1}.reader{grid-column:1;grid-row:1}}
-@media print{header,.toc,.skip,.actions,footer .nav-list{display:none}body{background:#fff;color:#000}.wrap{width:100%;padding:0}.read-grid{display:block}.reader{max-width:none}.notice{border:1px solid #999}a{color:#000}}
+@media print{header,.toc,.skip,.actions,.reader-jump,.reader-return,footer .nav-list{display:none}body{background:#fff;color:#000}.wrap{width:100%;padding:0}.read-grid{display:block}.reader{max-width:none}.notice{border:1px solid #999}a{color:#000}}
 "#;
 
 // Exact CSS bytes, independently verified on every static build. Shared asset
 // avoids repeating the full stylesheet in each legal text/catalog HTML.
-pub const STYLE_SHA256: &str = "3bfeba303294177000fa1d860af0d36402ef67bc7acbef122bc52f8cfe396a79";
+pub const STYLE_SHA256: &str = "15fd15a9a2545371aca863a6ea4edbd0a7fad3148d14761cebe853e4782ae640";
 pub const STYLE_PATH: &str =
-    "reader-style-3bfeba303294177000fa1d860af0d36402ef67bc7acbef122bc52f8cfe396a79.css";
-const STYLE_SRI: &str = "sha256-O/66MDKUF3AA+h2GCvDTZALvZ7x6y+8SK8UvjP45ank=";
+    "reader-style-15fd15a9a2545371aca863a6ea4edbd0a7fad3148d14761cebe853e4782ae640.css";
+const STYLE_SRI: &str = "sha256-Ff0VqaJUU3GsqGOm6k7b0Kf60xSNFHYc6+hT5Hgq5kA=";
 
 fn begin(title: &str) -> String {
     format!(
@@ -259,6 +264,21 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::co
         esc(d.stated_effective_on.as_deref().unwrap_or("Chưa xác minh"))
     )
     .unwrap();
+    h.push_str("<nav class=\"reader-jump\" aria-label=\"Đi nhanh trong văn bản\"><ul class=\"actions\"><li><a href=\"#reader-toc\">Mục lục</a></li><li><a href=\"#fulltext\">Đọc nội dung</a></li>");
+    if let Some(bundle) = doc.document.source_bundle()
+        && let Some(first_annex) = bundle
+            .anchors
+            .iter()
+            .find(|a| a.component == crate::source_bundle::Component::Annex)
+    {
+        write!(
+            h,
+            "<li><a href=\"#{}\">Đọc phụ lục</a></li>",
+            esc(&first_annex.anchor)
+        )
+        .unwrap();
+    }
+    h.push_str("</ul></nav>");
     h.push_str("<section class=\"notice\" aria-labelledby=\"source-notice\"><h2 id=\"source-notice\">Thông tin đối chiếu nguồn</h2>");
     write!(
         &mut h,
@@ -304,17 +324,44 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::co
 
     h.push_str(&crate::legal_relations::render_reviewed_relations(doc)?);
     h.push_str(&crate::additive_relations::render_additive_relations(doc)?);
-    h.push_str("<div class=\"read-grid\"><aside class=\"toc\" aria-label=\"Mục lục\"><details class=\"panel\"><summary>Mục lục văn bản</summary><nav aria-label=\"Liên kết đến từng phần\"><ol>");
-    for section in &d.sections {
-        write!(
-            &mut h,
-            "<li><a href=\"#{}\">{}</a></li>",
-            esc(&section.anchor),
-            esc(&section.label)
-        )
-        .unwrap();
+    h.push_str(&crate::bundle_relations::render_bundle_relations(doc)?);
+    h.push_str("<div class=\"read-grid\"><aside class=\"toc\" aria-label=\"Mục lục\"><details class=\"panel\" id=\"reader-toc\"><summary>Mục lục văn bản</summary><nav aria-label=\"Liên kết đến từng phần\">");
+    if let Some(bundle) = doc.document.source_bundle() {
+        for component in &bundle.components {
+            write!(h, "<h3>{}</h3><ol>", component_label(component.component)).unwrap();
+            for anchor in bundle
+                .anchors
+                .iter()
+                .filter(|a| a.component == component.component)
+            {
+                let section = doc
+                    .document
+                    .section(&anchor.anchor)
+                    .ok_or(crate::corpus::CorpusError("missing bundle section"))?;
+                write!(
+                    h,
+                    "<li><a href=\"#{}\">{}</a></li>",
+                    esc(&section.anchor),
+                    esc(&section.label)
+                )
+                .unwrap();
+            }
+            h.push_str("</ol>");
+        }
+    } else {
+        h.push_str("<ol>");
+        for section in &d.sections {
+            write!(
+                h,
+                "<li><a href=\"#{}\">{}</a></li>",
+                esc(&section.anchor),
+                esc(&section.label)
+            )
+            .unwrap();
+        }
+        h.push_str("</ol>");
     }
-    h.push_str("</ol></nav></details></aside><section class=\"reader\" aria-labelledby=\"fulltext\"><h2 id=\"fulltext\">Nội dung văn bản</h2>");
+    h.push_str("</nav></details></aside><section class=\"reader\" aria-labelledby=\"fulltext\"><h2 id=\"fulltext\">Nội dung văn bản</h2>");
     for section in &d.sections {
         write!(
             &mut h,
@@ -328,7 +375,7 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::co
         }
         write!(
             &mut h,
-            "<p class=\"source-text\">{}</p></article>",
+            "<p class=\"source-text\">{}</p><p class=\"reader-return\"><a href=\"#reader-toc\">Về mục lục</a></p></article>",
             esc(&section.text)
         )
         .unwrap();

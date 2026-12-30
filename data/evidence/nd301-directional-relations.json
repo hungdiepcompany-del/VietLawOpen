@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "source_doc_key": "chinhphu:219043",
+  "record_sha256": "24b5ce9d6977694e74c2e3163582c85be4f6a0505e0e571eb0f5489fe3e80cec",
+  "source_pdf_sha256": "ad5cf70c3cd44eab9da8e15405f68c7f9e8444b3071b27d640762f0a17006734",
+  "targets": {
+    "nd63": {
+      "number": "63/2024/NĐ-CP",
+      "record_key": "chinhphu:210359",
+      "portal": "https://vanban.chinhphu.vn/?classid=1&docid=210359&pageid=27160&typegroupid=4"
+    },
+    "civil_status": {
+      "number": "03/2026/QH16",
+      "record_key": "chinhphu:218094",
+      "portal": "https://vanban.chinhphu.vn/?docid=218094&pageid=27160&typegroupid=3"
+    }
+  },
+  "current_status": "unknown",
+  "reviewed_on": "2026-12-30",
+  "rows": [
+    {
+      "anchor": "d1",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 1. Sửa đổi, bổ sung Điều 1",
+      "stated_date": "2026-09-01",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "anchor": "d2",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 2. Sửa đổi, bổ sung khoản 1 và khoản 3 Điều 2",
+      "stated_date": "2026-09-01",
+      "pages": [
+        2
+      ]
+    },
+    {
+      "anchor": "d3",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 3. Sửa đổi, bổ sung khoản 1, khoản 3, khoản 5 và khoản 7 Điều 4",
+      "stated_date": "2026-09-01",
+      "pages": [
+        2,
+        3
+      ]
+    },
+    {
+      "anchor": "d4",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 4. Sửa đổi, bổ sung khoản 2 Điều 5",
+      "stated_date": "2026-09-01",
+      "pages": [
+        3
+      ]
+    },
+    {
+      "anchor": "d5",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 5. Sửa đổi, bổ sung Điều 7",
+      "stated_date": "2026-09-01",
+      "pages": [
+        3,
+        4
+      ]
+    },
+    {
+      "anchor": "d6",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 6. Sửa đổi, bổ sung một số khoản của Điều 8",
+      "stated_date": "2026-09-01",
+      "pages": [
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "anchor": "d7",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 7. Sửa đổi, bổ sung điểm b khoản 2 và khoản 3 Điều 9",
+      "stated_date": "2026-09-01",
+      "pages": [
+        7,
+        8
+      ]
+    },
+    {
+      "anchor": "d8",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 8. Sửa đổi, bổ sung điểm b khoản 1, điểm b khoản 2, điểm b khoản 3 Điều 10; điểm b khoản 1, điểm b khoản 2 và điểm b khoản 3 Điều 11",
+      "stated_date": "2026-09-01",
+      "pages": [
+        8
+      ]
+    },
+    {
+      "anchor": "d9",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 9. Sửa đổi, bổ sung điểm c khoản 3 Điều 10",
+      "stated_date": "2026-09-01",
+      "pages": [
+        8
+      ]
+    },
+    {
+      "anchor": "d10",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 10. Sửa đổi, bổ sung Điều 14",
+      "stated_date": "2026-09-01",
+      "pages": [
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "anchor": "d11",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 11. Sửa đổi, bổ sung Điều 18",
+      "stated_date": "2026-09-01",
+      "pages": [
+        11,
+        12
+      ]
+    },
+    {
+      "anchor": "d12",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 12. Sửa đổi, bổ sung khoản 2 Điều 19",
+      "stated_date": "2026-09-01",
+      "pages": [
+        12
+      ]
+    },
+    {
+      "anchor": "d13",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 13. Sửa đổi, bổ sung Điều 20",
+      "stated_date": "2026-09-01",
+      "pages": [
+        12,
+        13
+      ]
+    },
+    {
+      "anchor": "d14",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 14. Sửa đổi, bổ sung Điều 21",
+      "stated_date": "2026-09-01",
+      "pages": [
+        13
+      ]
+    },
+    {
+      "anchor": "d15",
+      "kind": "scoped_amendment",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 15. Thay thế một số cụm từ tại một số điều, khoản",
+      "stated_date": "2026-09-01",
+      "pages": [
+        13,
+        14
+      ]
+    },
+    {
+      "anchor": "d16",
+      "kind": "partial_repeal",
+      "target": "nd63",
+      "field": "text",
+      "exact_quote": "1. Bãi bỏ khoản 4 Điều 22.\n2. Bãi bỏ Điều 24.\n3. Bãi bỏ khoản 1 Điều 26.",
+      "stated_date": "2026-09-01",
+      "pages": [
+        14,
+        15
+      ]
+    },
+    {
+      "anchor": "d17",
+      "kind": "forms_replacement",
+      "target": "nd63",
+      "field": "label",
+      "exact_quote": "Điều 17. Thay thế Mẫu số 01, Mẫu số 02 tại Phụ lục kèm theo Nghị định số 63/2024/NĐ-CP",
+      "stated_date": "2026-09-01",
+      "pages": [
+        15
+      ]
+    },
+    {
+      "anchor": "d18",
+      "kind": "prior_file_transition",
+      "target": "nd63",
+      "field": "text",
+      "exact_quote": "1. Hồ sơ đề nghị thực hiện 02 nhóm thủ tục hành chính liên thông: đăng ký khai sinh, đăng ký thường trú, cấp thẻ bảo hiểm y tế cho trẻ em dưới 6 tuổi; đăng ký khai tử, xóa đăng ký thường trú, giải quyết mai táng phí, tử tuất đã tiếp nhận trước ngày Nghị định này có hiệu lực thi hành thì tiếp tục giải quyết theo quy định của Nghị định số 63/2024/NĐ-CP ngày 10 tháng 6 năm 2024 của Chính phủ, trừ trường hợp tổ chức, cá nhân đã nộp hồ sơ có yêu cầu thực hiện theo quy định của Nghị định này.",
+      "stated_date": "2026-09-01",
+      "pages": [
+        15
+      ]
+    },
+    {
+      "anchor": "d18",
+      "kind": "prospective_reference",
+      "target": "civil_status",
+      "field": "text",
+      "exact_quote": "2. Kể từ ngày 01 tháng 3 năm 2027:\na) Ủy ban nhân dân cấp xã, theo lựa chọn của người yêu cầu đăng ký khai sinh, có trách nhiệm chủ động thực hiện đăng ký khai sinh cho trẻ em khi dữ liệu của cơ sở khám bệnh, chữa bệnh được kết nối, chia sẻ tự động tới hệ thống đăng ký, quản lý hộ tịch điện tử theo quy định tại khoản 2 Điều 15 Luật Hộ tịch số 03/2026/QH16.",
+      "stated_date": "2027-03-01",
+      "pages": [
+        15
+      ]
+    },
+    {
+      "anchor": "d18",
+      "kind": "prospective_amendment",
+      "target": "nd63",
+      "field": "text",
+      "exact_quote": "b) Thay thế cụm từ “Trích lục khai tử” thành “Giấy chứng tử” tại Điều 14, khoản 1 Điều 15, khoản 2 Điều 15, khoản 1 Điều 18.",
+      "stated_date": "2027-03-01",
+      "pages": [
+        15
+      ]
+    }
+  ]
+}
