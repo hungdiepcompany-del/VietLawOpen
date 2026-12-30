@@ -160,7 +160,7 @@ mod tests {
         }
     }
     #[test]
-    fn four_source_reference_parity_vectors() {
+    fn six_source_reference_parity_vectors() {
         let docs = crate::real_reader::load_registry().unwrap();
         let refs: Vec<_> = docs
             .iter()
@@ -183,6 +183,22 @@ mod tests {
             },
             Query {
                 q: "02/2025/TT-VPCP",
+                ..Default::default()
+            },
+            Query {
+                q: "25/2025/TT-BNV",
+                ..Default::default()
+            },
+            Query {
+                q: "204/2025/QH15",
+                ..Default::default()
+            },
+            Query {
+                q: "tai nan lao dong benh nghe nghiep",
+                ..Default::default()
+            },
+            Query {
+                q: "giam thue gia tri gia tang",
                 ..Default::default()
             },
             Query {

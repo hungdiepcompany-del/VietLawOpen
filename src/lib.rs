@@ -3,6 +3,7 @@ pub mod audience;
 pub mod corpus;
 pub mod document_view;
 pub mod history;
+pub mod legal_relations;
 pub mod model;
 pub mod persistence;
 pub mod reader_view;

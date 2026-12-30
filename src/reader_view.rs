@@ -180,7 +180,7 @@ pub fn render_catalog(docs: &[VerifiedReaderDocument], facet: Audience) -> Strin
     h
 }
 
-pub fn render_document(doc: &VerifiedReaderDocument) -> String {
+pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::corpus::CorpusError> {
     let d = doc.document.text();
     let mut h = begin(&d.title);
     h.push_str("<nav aria-label=\"Đường dẫn\" class=\"small\"><a href=\"/catalog/tat-ca/\">Danh mục</a></nav>");
@@ -241,6 +241,7 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> String {
     )
     .unwrap();
 
+    h.push_str(&crate::legal_relations::render_reviewed_relations(doc)?);
     h.push_str("<div class=\"read-grid\"><aside class=\"toc\" aria-label=\"Mục lục\"><details class=\"panel\"><summary>Mục lục văn bản</summary><nav aria-label=\"Liên kết đến từng phần\"><ol>");
     for section in &d.sections {
         write!(
@@ -283,5 +284,5 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> String {
     }
     h.push_str("</section>");
     end(&mut h, Some(doc));
-    h
+    Ok(h)
 }

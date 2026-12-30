@@ -33,7 +33,7 @@ struct Spec {
     pages: u32,
     sections: usize,
 }
-const SPECS: [Spec; 4] = [
+const SPECS: [Spec; 6] = [
     Spec {
         data: TT_DATA,
         sha: APPROVED_DATA_SHA256,
@@ -97,6 +97,38 @@ const SPECS: [Spec; 4] = [
         kind: "Nghị định",
         pages: 3,
         sections: 6,
+    },
+    Spec {
+        data: include_str!("../data/approved/tt-25-2025-tt-bnv.json"),
+        sha: "e52793f08faf3525329a1e61ba166a9fbe7bb442050b0ad52d4228fb9813298d",
+        pdf: "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/25-bnv.pdf",
+        portal: "https://vanban.chinhphu.vn/?classid=1&docid=216423&orggroupid=4&pageid=27160",
+        pdf_sha: "ee369a013cb1785493affdb354ed15ee0ab1606d5609e4866ea428ec7c82ee26",
+        key: "chinhphu:216423",
+        number: "25/2025/TT-BNV",
+        issuer: "Bộ Nội vụ",
+        date: "2025-12-29",
+        start: "2026-01-01",
+        slug: "tt-25-2025-tt-bnv",
+        kind: "Thông tư",
+        pages: 2,
+        sections: 5,
+    },
+    Spec {
+        data: include_str!("../data/approved/nq-204-2025-qh15.json"),
+        sha: "c80ff1e85eb706d93760438886a2b0faaf7aafea97575c0d5e6992c4a7713608",
+        pdf: "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/204-qh15.signed.pdf",
+        portal: "https://vanban.chinhphu.vn/?classid=1&docid=214209&pageid=27160",
+        pdf_sha: "a90d18a8c64d77e4818d3f79ee80a944e18c24024b932f74750f8a391c769630",
+        key: "chinhphu:214209",
+        number: "204/2025/QH15",
+        issuer: "Quốc hội",
+        date: "2025-06-17",
+        start: "2025-07-01",
+        slug: "nq-204-2025-qh15",
+        kind: "Nghị quyết",
+        pages: 1,
+        sections: 4,
     },
 ];
 #[derive(Deserialize)]
@@ -318,7 +350,7 @@ pub fn pages() -> Result<BTreeMap<String, String>, CorpusError> {
     for doc in &docs {
         out.insert(
             format!("{}index.html", doc.route.trim_start_matches('/')),
-            crate::reader_view::render_document(doc),
+            crate::reader_view::render_document(doc)?,
         );
     }
     let pairs: Vec<_> = docs
@@ -417,19 +449,19 @@ mod tests {
         );
         assert!(load_exact(&SPECS[0], &TT_DATA.replace("2025-09-05", "2017-03-31")).is_err());
         let docs = load_registry().unwrap();
-        assert_eq!(docs.len(), 4);
+        assert_eq!(docs.len(), 6);
         assert_eq!(
             docs.iter()
                 .map(|d| d.document.text().sections.len())
                 .sum::<usize>(),
-            58
+            67
         );
     }
     #[test]
     fn output_reader_has_all_anchors_and_caveats() {
         let docs = load_registry().unwrap();
         let p = pages().unwrap();
-        assert_eq!(p.len(), 14);
+        assert_eq!(p.len(), 16);
         for d in docs {
             let h = &p[&format!("{}index.html", d.route.trim_start_matches('/'))];
             for s in &d.document.text().sections {
@@ -448,7 +480,7 @@ mod tests {
             assert!(!h.contains("<img"));
         }
         let index: serde_json::Value = serde_json::from_str(&p["search-index.json"]).unwrap();
-        assert_eq!(index["rows"].as_array().unwrap().len(), 4);
+        assert_eq!(index["rows"].as_array().unwrap().len(), 6);
         for row in index["rows"].as_array().unwrap() {
             let route = row["route"].as_str().unwrap();
             assert!(p.contains_key(&format!("{}index.html", route.trim_start_matches('/'))));
@@ -479,7 +511,7 @@ mod tests {
         let x = build_reader(&a).unwrap();
         let y = build_reader(&b).unwrap();
         assert_eq!(x, y);
-        assert_eq!(x.len(), 14);
+        assert_eq!(x.len(), 16);
         for f in &x {
             assert_eq!(
                 sha256(&fs::read(a.join(&f.relative_path)).unwrap()),
