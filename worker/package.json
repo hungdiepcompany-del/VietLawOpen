@@ -1,0 +1,1 @@
+{"name":"vietlawopen-summary-worker","private":true,"type":"module","scripts":{"test":"node --test test/*.test.js test/*.test.mjs"},"engines":{"node":">=24"}}

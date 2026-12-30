@@ -1,0 +1,21 @@
+# New isolated service only. Verify this name is unused in the correct Free account.
+name = "vietlawopen-summary"
+main = "src/index.js"
+compatibility_date = "2026-12-30"
+workers_dev = true
+preview_urls = false
+
+[vars]
+ENABLE_INFERENCE = "false"
+ACCOUNT_PLAN_VERIFIED = "UNVERIFIED"
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "Quota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Quota"]
