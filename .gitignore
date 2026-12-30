@@ -1,0 +1,9 @@
+/target
+/dist
+.firebase/
+.env*
+*credentials*.json
+*serviceAccount*.json
+*.pem
+__pycache__/
+*.pyc

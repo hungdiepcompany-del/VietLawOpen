@@ -1,0 +1,1 @@
+{"hosting":{"public":"dist","ignore":["**/.*"],"headers":[{"source":"**","headers":[{"key":"Content-Security-Policy","value":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"},{"key":"X-Content-Type-Options","value":"nosniff"}]}]}}

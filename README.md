@@ -1,0 +1,17 @@
+# VietLawOpen
+
+Tra cứu pháp luật Việt Nam miễn phí, không cần tài khoản. Bản đầu là danh mục nguồn chính thức. Tìm kiếm nội bộ, cập nhật theo giờ và AI vẫn đang ở giai đoạn thiết kế.
+
+## Chạy thử
+
+Cài Rust stable hỗ trợ edition 2024. Từ thư mục gốc chạy `cargo run --release --locked --offline`, sau đó mở `dist/index.html`. Không cần tài khoản cloud. Sửa trang trong `src/index.html`, không sửa đầu ra. Rust đóng gói HTML tĩnh khi build, trình duyệt không tải runtime hay font ngoài.
+
+## Tài liệu
+
+- [Quy trình agent](AGENTS.md) và [phiếu bàn giao](.github/pull_request_template.md)
+- [Chi phí](COST_POLICY.md) và [vận hành](docs/OPERATIONS.md)
+- [Nguồn và hiệu lực](docs/DATA.md)
+- [Thiết kế](docs/UI.md)
+- [Lộ trình nghiệm thu](docs/ROADMAP.md)
+
+Bộ UI UX Pro Max trong .agents/skills giữ giấy phép riêng của Next Level Builder. Chủ dự án chưa chọn giấy phép cho mã mới. Không suy diễn quyền tái phân phối từ việc kho công khai.
