@@ -167,15 +167,52 @@ function failureType(error) {
   return "uncertain";
 }
 
+// Only the documented synchronous completion envelopes are admitted.
+// A raw prompt can produce either one ordinary Chat Completion or one Text
+// Completion. No stream/chunk, async job, tool/function, refusal or mixed
+// output may be interpreted as a draft.
+function onlyKeys(value, names) {
+  return !!value && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).every(key => names.includes(key));
+}
 function checkedResult(result, input) {
-  const usage = result?.usage;
-  const content = result?.choices?.[0]?.message?.content;
+  if (!onlyKeys(result, ["id", "object", "created", "model", "choices", "usage", "prompt_logprobs"]) ||
+      (Object.hasOwn(result, "id") && (typeof result.id !== "string" || !result.id)) ||
+      (Object.hasOwn(result, "created") && (!Number.isSafeInteger(result.created) || result.created < 0)) ||
+      (Object.hasOwn(result, "model") && result.model !== MODEL) ||
+      (Object.hasOwn(result, "prompt_logprobs") && result.prompt_logprobs !== null) ||
+      !Array.isArray(result.choices) || result.choices.length !== 1) return null;
+  const choice = result.choices[0];
+  if (!choice || choice.finish_reason !== "stop" ||
+      (Object.hasOwn(choice, "index") && choice.index !== 0) ||
+      (Object.hasOwn(choice, "logprobs") && choice.logprobs !== null) ||
+      (Object.hasOwn(choice, "stop_reason") && choice.stop_reason !== null &&
+       typeof choice.stop_reason !== "string" && !Number.isSafeInteger(choice.stop_reason))) return null;
+  let content;
+  if (result.object === "chat.completion") {
+    if (!onlyKeys(choice, ["index", "finish_reason", "message", "stop_reason", "logprobs"]) ||
+        !onlyKeys(choice.message, ["role", "content", "reasoning_content", "tool_calls"]) ||
+        choice.message.role !== "assistant" ||
+        (Object.hasOwn(choice.message, "reasoning_content") &&
+         choice.message.reasoning_content !== null && choice.message.reasoning_content !== "") ||
+        (Object.hasOwn(choice.message, "tool_calls") && choice.message.tool_calls !== null &&
+         (!Array.isArray(choice.message.tool_calls) || choice.message.tool_calls.length !== 0))) return null;
+    content = choice.message.content;
+  } else if (result.object === "text_completion") {
+    if (Object.hasOwn(result, "prompt_logprobs") ||
+        !onlyKeys(choice, ["index", "finish_reason", "text", "stop_reason", "logprobs", "prompt_logprobs"]) ||
+        (Object.hasOwn(choice, "prompt_logprobs") && choice.prompt_logprobs !== null)) return null;
+    content = choice.text;
+  } else return null;
+  const usage = result.usage;
   if (typeof content !== "string" || !content || encoder.encode(content).byteLength > MAX_DRAFT_BYTES ||
-      result?.choices?.length !== 1 || result.choices[0].finish_reason !== "stop" ||
-      !Number.isSafeInteger(usage?.prompt_tokens) || usage.prompt_tokens < 1 ||
+      !onlyKeys(usage, ["prompt_tokens", "completion_tokens", "total_tokens"]) ||
+      !Number.isSafeInteger(usage.prompt_tokens) || usage.prompt_tokens < 1 ||
       usage.prompt_tokens > input.sourceBound || usage.prompt_tokens > MAX_INPUT ||
-      !Number.isSafeInteger(usage?.completion_tokens) ||
-      usage.completion_tokens < 1 || usage.completion_tokens > MAX_OUTPUT) return null;
+      !Number.isSafeInteger(usage.completion_tokens) ||
+      usage.completion_tokens < 1 || usage.completion_tokens > MAX_OUTPUT ||
+      (Object.hasOwn(usage, "total_tokens") &&
+        (!Number.isSafeInteger(usage.total_tokens) || usage.total_tokens !== usage.prompt_tokens + usage.completion_tokens))) return null;
   let draft; try {draft=JSON.parse(content);}catch{return null;}
   if(!draft || Object.keys(draft).length!==1 || !Array.isArray(draft.bullets) || draft.bullets.length<1 || draft.bullets.length>6) return null;
   for(const b of draft.bullets){

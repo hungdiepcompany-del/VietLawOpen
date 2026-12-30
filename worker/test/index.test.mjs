@@ -32,7 +32,7 @@ function env() {
     })},
     AI: { async run(model, options) {
       events.push(["AI", model, options]);
-      return { choices: [{ message: { content: JSON.stringify({bullets:[{text:"Mẫu",anchor,exact_supporting_quote:text}]}) }, finish_reason: "stop" }],
+      return { object: "chat.completion", choices: [{ message: { role:"assistant", content: JSON.stringify({bullets:[{text:"Mẫu",anchor,exact_supporting_quote:text}]}) }, finish_reason: "stop" }],
         usage: { prompt_tokens: 100, completion_tokens: 10 } };
     }},
   };
@@ -75,7 +75,7 @@ test("duplicate or exhausted reservation does not call AI; invalid usage defers"
   assert.deepEqual(e.events, []);
 
   const f = env();
-  f.AI.run = async () => ({ choices: [{ message: {content: "draft"}, finish_reason: "stop" }],
+  f.AI.run = async () => ({ object: "chat.completion", choices: [{ message: {role:"assistant",content: "draft"}, finish_reason: "stop" }],
     usage: { prompt_tokens: MAX_INPUT + 1, completion_tokens: 10 } });
   assert.equal((await createHandler(admitted).fetch(request(), f)).status, 503);
   assert.equal(f.events.at(-1)[1].outcome, "uncertain");
@@ -101,13 +101,13 @@ test("version/anchor binding and exact quote are enforced, no fabricated draft",
   const changed={[sourceHash]:{...admitted[sourceHash],anchor:"d2"}};
   assert.equal((await createHandler(changed).fetch(request(),e)).status,503);
   assert.deepEqual(e.events,[]);
-  e.AI.run=async()=>({choices:[{message:{content:JSON.stringify({bullets:[{text:"claim",anchor,exact_supporting_quote:"not in source"}]})},finish_reason:"stop"}],usage:{prompt_tokens:100,completion_tokens:10}});
+  e.AI.run=async()=>({object:"chat.completion",choices:[{message:{role:"assistant",content:JSON.stringify({bullets:[{text:"claim",anchor,exact_supporting_quote:"not in source"}]})},finish_reason:"stop"}],usage:{prompt_tokens:100,completion_tokens:10}});
   assert.equal((await createHandler(admitted).fetch(request(),e)).status,503);
   assert.equal(e.events.at(-1)[1].outcome,"uncertain");
 });
 
 test("provider actual usage (not author count) must be present and within hard draft bounds", async () => {
-  const validOutput = { choices: [{message:{content:JSON.stringify({bullets:[{text:"Mẫu",anchor,exact_supporting_quote:text}]})},finish_reason:"stop"}],usage:{prompt_tokens:101,completion_tokens:10}};
+  const validOutput = { object:"chat.completion", choices: [{message:{role:"assistant",content:JSON.stringify({bullets:[{text:"Mẫu",anchor,exact_supporting_quote:text}]})},finish_reason:"stop"}],usage:{prompt_tokens:101,completion_tokens:10}};
   const success=env(); success.AI.run=async()=>validOutput;
   assert.equal((await createHandler(admitted).fetch(request(),success)).status,200);
   for(const usage of [undefined,{prompt_tokens:MAX_INPUT+1,completion_tokens:10},{prompt_tokens:100,completion_tokens:501},{prompt_tokens:0,completion_tokens:10}]) {
@@ -127,4 +127,48 @@ test("actual one-section candidate is still disabled by default flags",async()=>
   const e=env();
   assert.equal((await createHandler().fetch(request(JSON.stringify({source_sha256:keys[0]})),{...e,ENABLE_INFERENCE:"false",ACCOUNT_PLAN_VERIFIED:"UNVERIFIED"})).status,503);
   assert.deepEqual(e.events,[]);
+});
+
+test("both exact synchronous raw completion shapes yield a strictly checked draft", async () => {
+  const content=JSON.stringify({bullets:[{text:"Mẫu",anchor,exact_supporting_quote:text}]});
+  for(const [object,choice] of [
+    ["chat.completion",{index:0,message:{role:"assistant",content,reasoning_content:null,tool_calls:[]},finish_reason:"stop",stop_reason:null,logprobs:null}],
+    ["text_completion",{index:0,text:content,finish_reason:"stop",stop_reason:106,logprobs:null,prompt_logprobs:null}],
+  ]) {
+    const e=env();e.AI.run=async()=>({id:"test",object,created:1,model:MODEL,choices:[choice],
+      usage:{prompt_tokens:101,completion_tokens:10,total_tokens:111}});
+    const result=await createHandler(admitted).fetch(request(),e);
+    assert.equal(result.status,200);
+    assert.deepEqual((await result.json()).usage,{prompt_tokens:101,completion_tokens:10});
+    assert.equal(e.events.at(-1)[1].outcome,"success");
+  }
+});
+test("mixed, streaming, async, tool, wrong model, extra and inconsistent usage fail closed", async()=>{
+  const content=JSON.stringify({bullets:[{text:"Mẫu",anchor,exact_supporting_quote:text}]});
+  const msg={role:"assistant",content};
+  const choice={message:msg,finish_reason:"stop"};
+  const base={object:"chat.completion",choices:[choice],usage:{prompt_tokens:100,completion_tokens:10,total_tokens:110}};
+  const bad=[
+    {...base,object:"chat.completion.chunk"},
+    {...base,object:"text_completion"},
+    {...base,request_id:"async"},
+    {...base,response:content},
+    {...base,model:"other"},
+    {...base,choices:[choice,choice]},
+    {...base,choices:[{...choice,text:content}]},
+    {...base,object:"text_completion",choices:[{...choice,text:content}]},
+    {...base,choices:[{...choice,message:{...msg,tool_calls:[{}]}}]},
+    {...base,choices:[{...choice,message:{...msg,reasoning_content:"hidden"}}]},
+    {...base,choices:[{...choice,message:{...msg,role:"user"}}]},
+    {...base,choices:[{...choice,finish_reason:"length"}]},
+    {...base,choices:[{...choice,delta:{content}}]},
+    {...base,usage:{...base.usage,total_tokens:111}},
+    {...base,usage:{...base.usage,total_tokens:null}},
+    {...base,usage:{...base.usage,unknown_tokens:1}},
+  ];
+  for(const response of bad) {
+    const e=env();let calls=0;e.AI.run=async()=>{calls++;return response};
+    assert.equal((await createHandler(admitted).fetch(request(),e)).status,503);
+    assert.equal(calls,1);assert.equal(e.events.at(-1)[1].outcome,"uncertain");
+  }
 });
