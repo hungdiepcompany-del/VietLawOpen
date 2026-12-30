@@ -31,3 +31,7 @@ Chạy `cargo run --release --locked --offline --example build_reader -- /thu-mu
 ### Bản thử nghiệm 4 văn bản + tìm kiếm tại hệ thống
 
 Cùng lệnh build_reader (thư mục mới) tạo 12 trang HTML, JS và JSON chỉ mục cùng nguồn. Có 4 văn bản chính thức đã đối chiếu, 7 nhóm chủ đề và tra cứu tại trình duyệt theo từ khóa/số hiệu/cơ quan/ngày ban hành. Không gửi truy vấn, chưa kết luận hiệu lực hiện thời hay có tóm tắt AI. Với preview tìm kiếm, dùng cấu hình riêng `firebase.reader-preview.json`, không thay live config. [Checkpoint](docs/checkpoints/MULTI-READER-SEARCH.md).
+
+### Bản đọc thử 8 văn bản đã đối chiếu (nhánh phát triển)
+
+Cùng ví dụ `build_reader` xuất 16 trang HTML và 2 tệp tìm kiếm cùng nguồn, 77 mục văn bản theo 7 nhóm. Có văn bản của Khánh Hòa với giới hạn địa phương hiển thị rõ; văn bản lao động có ngày bắt đầu ghi trong bản gốc 01/03/2027, chưa xác minh hiệu lực hiện tại. [Checkpoint 8 nguồn](docs/checkpoints/EIGHT-READER-PROVINCIAL.md), [biên nhận preview 4 nguồn đã triển khai](docs/checkpoints/MULTI-READER-PREVIEW-DEPLOYED.md) và [ứng viên tóm tắt AI duy nhất, chưa bật](docs/checkpoints/FIRST-AI-SECTION-CANDIDATE.md). Chưa có kết quả AI thật, chưa triển khai bản 8 nguồn lên Firebase, chưa xác minh hiệu lực hiện tại. Không suy diễn từ ngày ban hành hoặc thời điểm được ghi trong văn bản.

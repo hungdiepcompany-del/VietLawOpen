@@ -33,7 +33,7 @@ struct Spec {
     pages: u32,
     sections: usize,
 }
-const SPECS: [Spec; 6] = [
+const SPECS: [Spec; 8] = [
     Spec {
         data: TT_DATA,
         sha: APPROVED_DATA_SHA256,
@@ -129,6 +129,38 @@ const SPECS: [Spec; 6] = [
         kind: "Nghị quyết",
         pages: 1,
         sections: 4,
+    },
+    Spec {
+        data: include_str!("../data/approved/tt-37-2026-tt-bnv.json"),
+        sha: "2ed3d88b0c407e27f1ce71a51b83570ab42e519c75de75054412acadf760c973",
+        pdf: "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/12/37-bnv.signed.pdf",
+        portal: "https://vanban.chinhphu.vn/?classid=1&docid=220948&pageid=27160&typegroupid=6",
+        pdf_sha: "ac39f7a6fa5d67f673e2015622a1ac58f54bd5cd28e09e282d388bdd1bf2a4e0",
+        key: "chinhphu:220948",
+        number: "37/2026/TT-BNV",
+        issuer: "Bộ Nội vụ",
+        date: "2026-12-29",
+        start: "2027-03-01",
+        slug: "tt-37-2026-tt-bnv",
+        kind: "Thông tư",
+        pages: 3,
+        sections: 5,
+    },
+    Spec {
+        data: include_str!("../data/approved/kh-03-2026-nq-hdnd.json"),
+        sha: "9377f1004161a3f89c9034a4c58f843106a6c8f3cd4ddfec25244d642aa41668",
+        pdf: "https://congbao.khanhhoa.gov.vn/Portals/0/FileVanBans/03_2026_NQ_H%C4%90ND.signed.pdf",
+        portal: "https://congbao.khanhhoa.gov.vn/noi-dung-van-ban/vanbanid/23058",
+        pdf_sha: "20c926c24f4fb38d4c08bda001d6d0386cb0ecf4c4012bc33910a87f49e0f5fe",
+        key: "congbaokhanhhoa:23058",
+        number: "03/2026/NQ-HĐND",
+        issuer: "Hội đồng nhân dân tỉnh Khánh Hòa",
+        date: "2026-01-16",
+        start: "2026-01-26",
+        slug: "kh-03-2026-nq-hdnd",
+        kind: "Nghị quyết",
+        pages: 3,
+        sections: 5,
     },
 ];
 #[derive(Deserialize)]
@@ -234,7 +266,12 @@ fn load_exact(spec: &Spec, input: &str) -> Result<VerifiedReaderDocument, Corpus
         || p.portal_url != spec.portal
         || p.signed_pdf_url != spec.pdf
         || p.pdf_sha256 != spec.pdf_sha
-        || p.attribution != ACK
+        || p.attribution
+            != if spec.key == "congbaokhanhhoa:23058" {
+                "Nguồn: Công báo Khánh Hòa (congbao.khanhhoa.gov.vn), Hội đồng nhân dân tỉnh Khánh Hòa"
+            } else {
+                ACK
+            }
         || record.document.doc_key != spec.key
         || record.document.number != spec.number
         || record.document.issuer != spec.issuer
@@ -449,19 +486,19 @@ mod tests {
         );
         assert!(load_exact(&SPECS[0], &TT_DATA.replace("2025-09-05", "2017-03-31")).is_err());
         let docs = load_registry().unwrap();
-        assert_eq!(docs.len(), 6);
+        assert_eq!(docs.len(), 8);
         assert_eq!(
             docs.iter()
                 .map(|d| d.document.text().sections.len())
                 .sum::<usize>(),
-            67
+            77
         );
     }
     #[test]
     fn output_reader_has_all_anchors_and_caveats() {
         let docs = load_registry().unwrap();
         let p = pages().unwrap();
-        assert_eq!(p.len(), 16);
+        assert_eq!(p.len(), 18);
         for d in docs {
             let h = &p[&format!("{}index.html", d.route.trim_start_matches('/'))];
             for s in &d.document.text().sections {
@@ -473,14 +510,14 @@ mod tests {
             }
             assert!(
                 h.contains(&d.document.source_proof().unwrap().signed_pdf_url)
-                    && h.contains(ACK)
+                    && h.contains(&d.document.source_proof().unwrap().attribution)
                     && h.contains("Chưa xác minh")
                     && h.contains("Chưa có tóm tắt AI")
             );
             assert!(!h.contains("<img"));
         }
         let index: serde_json::Value = serde_json::from_str(&p["search-index.json"]).unwrap();
-        assert_eq!(index["rows"].as_array().unwrap().len(), 6);
+        assert_eq!(index["rows"].as_array().unwrap().len(), 8);
         for row in index["rows"].as_array().unwrap() {
             let route = row["route"].as_str().unwrap();
             assert!(p.contains_key(&format!("{}index.html", route.trim_start_matches('/'))));
@@ -511,7 +548,7 @@ mod tests {
         let x = build_reader(&a).unwrap();
         let y = build_reader(&b).unwrap();
         assert_eq!(x, y);
-        assert_eq!(x.len(), 16);
+        assert_eq!(x.len(), 18);
         for f in &x {
             assert_eq!(
                 sha256(&fs::read(a.join(&f.relative_path)).unwrap()),

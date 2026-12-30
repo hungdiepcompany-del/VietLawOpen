@@ -72,13 +72,32 @@ fn official(s: &str) -> bool {
         && p.bytes()
             .all(|b| b.is_ascii_graphic() && b != 92 && b != b'<' && b != b'>')
 }
+// Source-specific reviewed provincial admission. This is deliberately not a host-wide
+// allowlist or permission to scrape other records.
+const KH_RECORD: &str = "https://congbao.khanhhoa.gov.vn/noi-dung-van-ban/vanbanid/23058";
+const KH_PDF: &str =
+    "https://congbao.khanhhoa.gov.vn/Portals/0/FileVanBans/03_2026_NQ_H%C4%90ND.signed.pdf";
+const KH_SHA: &str = "20c926c24f4fb38d4c08bda001d6d0386cb0ecf4c4012bc33910a87f49e0f5fe";
+const KH_ACK: &str =
+    "Nguồn: Công báo Khánh Hòa (congbao.khanhhoa.gov.vn), Hội đồng nhân dân tỉnh Khánh Hòa";
+fn approved_provincial(key: &str, proof: &OfficialSourceProof) -> bool {
+    key == "congbaokhanhhoa:23058"
+        && proof.portal_url == KH_RECORD
+        && proof.signed_pdf_url == KH_PDF
+        && proof.pdf_sha256 == KH_SHA
+        && proof.attribution == KH_ACK
+        && official(&proof.reuse_basis_url)
+        && proof.attribution_terms_url == KH_RECORD
+}
 fn validate(doc: &DocumentText) -> Result<(), CorpusError> {
     let (n, k) = doc
         .doc_key
         .split_once(':')
         .ok_or(CorpusError("missing source namespace"))?;
-    if !matches!(n, "demo" | "congbao" | "chinhphu" | "vbpl")
-        || !id(k)
+    if !matches!(
+        n,
+        "demo" | "congbao" | "chinhphu" | "vbpl" | "congbaokhanhhoa"
+    ) || !id(k)
         || [&doc.number, &doc.title, &doc.issuer]
             .iter()
             .any(|s| s.trim().is_empty() || s.len() > 1024)
@@ -136,8 +155,10 @@ impl CorpusDocument {
         proof: &OfficialSourceProof,
     ) -> Result<Self, CorpusError> {
         validate(&text)?;
-        if text.doc_key.starts_with("demo:")
-            || ![
+        let source_allowed = if text.doc_key.starts_with("congbaokhanhhoa:") {
+            approved_provincial(&text.doc_key, proof)
+        } else {
+            [
                 &proof.portal_url,
                 &proof.signed_pdf_url,
                 &proof.reuse_basis_url,
@@ -145,6 +166,9 @@ impl CorpusDocument {
             ]
             .iter()
             .all(|u| official(u))
+        };
+        if text.doc_key.starts_with("demo:")
+            || !source_allowed
             || !hex_hash(&proof.pdf_sha256)
             || !valid_date(&proof.reviewed_on)
             || proof.attribution.trim().is_empty()
