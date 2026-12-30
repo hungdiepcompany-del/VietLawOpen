@@ -198,7 +198,7 @@ mod tests {
         }
     }
     #[test]
-    fn ten_source_reference_parity_vectors() {
+    fn eleven_source_reference_parity_vectors() {
         let docs = crate::real_reader::load_registry().unwrap();
         let refs: Vec<_> = docs
             .iter()
@@ -268,6 +268,26 @@ mod tests {
                 ..Default::default()
             },
             Query {
+                q: "301/2026/NĐ-CP",
+                ..Default::default()
+            },
+            Query {
+                q: "khai sinh",
+                ..Default::default()
+            },
+            Query {
+                q: "quan he voi nguoi duoc khai sinh",
+                ..Default::default()
+            },
+            Query {
+                q: "ho chu dem ten nguoi yeu cau",
+                ..Default::default()
+            },
+            Query {
+                q: "thoi diem ket thuc bac hoc pho thong",
+                ..Default::default()
+            },
+            Query {
                 q: "tai nan lao dong benh nghe nghiep",
                 ..Default::default()
             },
@@ -314,6 +334,25 @@ mod tests {
             let result=i.search(q.clone(),None).unwrap();
             json!({"filters":{"q":q.q,"issuer":q.issuer,"from":q.issued_from,"through":q.issued_through},"guidance":result.needs_query,"hits":result.hits.iter().map(|h|json!({"doc_key":h.doc_key,"rank":h.matched as u8,"anchor":h.anchor,"snippet":h.snippet,"current_status":"unknown"})).collect::<Vec<_>>()})
         }).collect();
+        let exact = i
+            .search(
+                Query {
+                    q: "ho chu dem ten nguoi yeu cau",
+                    ..Default::default()
+                },
+                None,
+            )
+            .unwrap();
+        let hit = exact
+            .hits
+            .iter()
+            .find(|h| h.doc_key == "chinhphu:219043")
+            .unwrap();
+        assert_eq!(hit.anchor, Some("annex-p02"));
+        assert_eq!(
+            hit.pdf_sha256,
+            "f986ea3b4eba555a1adc548bfe408f00f82aef27327993fa91b4829fa210d76e"
+        );
         assert_eq!(expected[0]["hits"][0]["doc_key"], "chinhphu:215927");
         assert_eq!(expected[1]["hits"][0]["doc_key"], "chinhphu:211201");
         assert_eq!(expected[2]["hits"][0]["doc_key"], "chinhphu:210543");

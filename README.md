@@ -39,3 +39,7 @@ Cùng ví dụ `build_reader` xuất 16 trang HTML và 2 tệp tìm kiếm cùng
 ### Bản 9 văn bản (nhánh phát triển)
 
 Thêm TT47/2019/TT-BTC đầy đủ biểu phí và ghi chú văn bản gốc về đăng ký doanh nghiệp, không suy ra phí hiện hành hay phí hộ kinh doanh. 89 mục văn bản và 32 quan hệ nguồn có giới hạn rõ. [Checkpoint](docs/checkpoints/TT47-NINE-READER.md). Không có kết quả AI thật được công bố; không tự động thu thập hay triển khai.
+
+### Bản 11 văn bản đã đối chiếu (nhánh phát triển)
+
+Cùng lệnh `build_reader` xuất 22 tệp tĩnh, 127 mục văn bản và 7 nhóm đối tượng. NĐ 301/2026/NĐ-CP có toàn văn chính và phụ lục mẫu trống từ hai PDF chính thức; kết quả tìm kiếm chỉ đến đúng PDF và trang của từng mục. Ngày bắt đầu ghi trong nguồn và các quy định chuyển tiếp được giữ riêng. Chưa xác minh hiệu lực hiện thời, chưa có AI thật hoặc triển khai bản 11 nguồn. [Checkpoint hai thành phần](docs/checkpoints/ND301-ELEVEN-BUNDLE-READER.md).

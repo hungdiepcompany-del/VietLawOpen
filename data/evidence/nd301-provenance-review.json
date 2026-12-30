@@ -1,0 +1,30 @@
+{
+  "record_kind": "private_full_normalized_review_candidate_not_admitted",
+  "source_doc_key": "chinhphu:219043",
+  "number": "301/2026/NĐ-CP",
+  "record_url": "https://vanban.chinhphu.vn/?classid=1&docid=219043&pageid=27160&typegroupid=4",
+  "attribution": "Nguồn: Cục Thông tin và Truyền thông Chính phủ (www.chinhphu.vn)",
+  "attribution_terms_url": "https://vanban.chinhphu.vn/?classid=1&docid=219043&pageid=27160&typegroupid=4",
+  "reuse_basis_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/160-vbhn-vpqh.signed.pdf#page=14",
+  "reviewed_on": "2026-12-30",
+  "source_file_sha256": {
+    "main.pdf": "ad5cf70c3cd44eab9da8e15405f68c7f9e8444b3071b27d640762f0a17006734",
+    "attachment.pdf": "f986ea3b4eba555a1adc548bfe408f00f82aef27327993fa91b4829fa210d76e",
+    "main-a-1-10.json": "9024f1e57ce53704eb877544fdaa68fa7905c4d77320830cd2f3c571f76c0016",
+    "main-b-11-19.json": "a9cb6b3af6188fe990507779dc315e76208920663adfad9a5dd2dccf78c3e00d",
+    "annex-full.json": "e268cc24223c24a159a28d51e637ca4cda6eadf71fc9b086ef34e7a6ddb91112"
+  },
+  "review_evidence": {
+    "main_a": "independent visual all pp1–11 through Art10 and exact normalized heading/body, pages, section domain SHA PASS; printed typo giữ nguyên không qua 24 giờ",
+    "main_b": "independent visual pp11–16 all Arts11–19 and complete 16 recipients/title/signatory, normalized headings/bodies exact, pages and hashes PASS; transition dates distinct",
+    "annex": "independent full visual all 10 pages and four structured tables pp6–7, TSV matches array rows, all notes/blank field labels and hashes PASS; VneID header glyph/case normalized VNeID and original VNeID/VNelD ambiguous [14] retained with caveat",
+    "pdf_integrity": "whole content signatures reported valid in both source components; certificate issuer trust not independently verified; no handwriting signature validation"
+  },
+  "current_legal_status": "unknown",
+  "admission": "pending separate root source-specific approval; no published partial or fake single PDF digest",
+  "component_pages": {
+    "main": 16,
+    "annex": 10
+  },
+  "legal_scope": "amendments to NĐ63/2024 for two linked procedures; no consolidated baseline, no present validity or universal eligibility inference. Art18 prospective 01/03/2027 conditional proactive birth registration and 01/01/2027 software transition, Art19 stated start 01/09/2026."
+}

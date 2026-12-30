@@ -17,6 +17,12 @@ const TT_DATA: &str = include_str!("../data/approved/tt-02-2025-tt-vpcp.json");
 pub const APPROVED_DATA_SHA256: &str =
     "358354c9fa1f5f30f56c0efb2cfa4ff72d7d03697c4e73150234b6ab83d3bbee";
 const ACK: &str = "Nguồn: Cục Thông tin và Truyền thông Chính phủ (www.chinhphu.vn)";
+const ND301_DATA: &str = include_str!("../data/approved/nd-301-2026-nd-cp.json");
+const ND301_DATA_SHA: &str = "24b5ce9d6977694e74c2e3163582c85be4f6a0505e0e571eb0f5489fe3e80cec";
+const ND301_REVIEW: &str = include_str!("../data/evidence/nd301-provenance-review.json");
+const ND301_REVIEW_SHA: &str = "e75101bfdb605d4b08e99c90abf32b31d3ed8920c155233be463cbcfe6bc23e4";
+const ND301_BUNDLE_PIN: &str = "df3a13b3a9b55725856988cf2f460fc9d2629f25f2b4a2010cab2305e19b6cbf";
+
 struct Spec {
     data: &'static str,
     sha: &'static str,
@@ -223,6 +229,20 @@ struct Record {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct BundleRecord {
+    schema_version: u32,
+    document: DocumentText,
+    source_bundle: crate::source_bundle::SourceBundle,
+    current_legal_status: String,
+    coverage_note: String,
+    normalization_caveats: Vec<String>,
+    metadata_conflict: String,
+    signature_note: String,
+    audience_tags: Vec<Category>,
+    source_review: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Location {
     pdf_pages: Vec<u32>,
     #[serde(default)]
@@ -281,10 +301,11 @@ pub fn load_reviewed() -> Result<VerifiedReaderDocument, CorpusError> {
     load_exact(&SPECS[0], SPECS[0].data)
 }
 pub fn load_registry() -> Result<Vec<VerifiedReaderDocument>, CorpusError> {
-    let docs = SPECS
+    let mut docs = SPECS
         .iter()
         .map(|s| load_exact(s, s.data))
         .collect::<Result<Vec<_>, _>>()?;
+    docs.push(load_nd301_exact(ND301_DATA, ND301_REVIEW)?);
     let mut ids = BTreeSet::new();
     let mut routes = BTreeSet::new();
     if docs
@@ -305,6 +326,103 @@ fn parse_audience(name: &str) -> Option<Audience> {
         "public-administration" => Some(Audience::PublicAdministration),
         _ => None,
     }
+}
+/// Sole approved multi-component source. Exact independently reviewed record,
+/// receipt and component manifest pins; never use generic source admission.
+fn load_nd301_exact(input: &str, review: &str) -> Result<VerifiedReaderDocument, CorpusError> {
+    use crate::source_bundle::Component::{Annex, Main};
+    if sha256(input.as_bytes()) != ND301_DATA_SHA || sha256(review.as_bytes()) != ND301_REVIEW_SHA {
+        return Err(CorpusError(
+            "reviewed NĐ301 record or receipt digest mismatch",
+        ));
+    }
+    let record: BundleRecord =
+        serde_json::from_str(input).map_err(|_| CorpusError("NĐ301 source schema"))?;
+    let b = &record.source_bundle;
+    if record.schema_version != 2
+        || record.source_review != "plain-normalized-text-reviewed-2026-12-30-multicomponent"
+        || record.current_legal_status != "unknown"
+        || record.document.doc_key != "chinhphu:219043"
+        || record.document.number != "301/2026/NĐ-CP"
+        || record.document.issuer != "Chính phủ"
+        || record.document.issued_on.as_deref() != Some("2026-07-30")
+        || record.document.stated_effective_on.as_deref() != Some("2026-09-01")
+        || record.document.sections.len() != 32
+        || b.portal_url
+            != "https://vanban.chinhphu.vn/?classid=1&docid=219043&pageid=27160&typegroupid=4"
+        || b.attribution != ACK
+        || b.components.len() != 2
+        || b.components[0].component != Main
+        || b.components[0].exact_url
+            != "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/7/301_2026_nd-cp_30072026_3-signed.signed.pdf"
+        || b.components[0].pdf_sha256
+            != "ad5cf70c3cd44eab9da8e15405f68c7f9e8444b3071b27d640762f0a17006734"
+        || b.components[0].page_count != 16
+        || !b.components[0].blank_pages.is_empty()
+        || b.components[1].component != Annex
+        || b.components[1].exact_url
+            != "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/7/301_2026_nd-cp_30072026_5-signed.pdf"
+        || b.components[1].pdf_sha256
+            != "f986ea3b4eba555a1adc548bfe408f00f82aef27327993fa91b4829fa210d76e"
+        || b.components[1].page_count != 10
+        || !b.components[1].blank_pages.is_empty()
+        || record.coverage_note.trim().is_empty()
+        || record.normalization_caveats.is_empty()
+        || record.metadata_conflict.trim().is_empty()
+        || record.signature_note.trim().is_empty()
+    {
+        return Err(CorpusError(
+            "NĐ301 exact approved identity or coverage mismatch",
+        ));
+    }
+    let document = CorpusDocument::official_bundle_intake(
+        record.document,
+        b,
+        ND301_BUNDLE_PIN,
+        review.as_bytes(),
+    )?;
+    let mut location = BTreeMap::new();
+    for a in &b.anchors {
+        let label = match a.component {
+            Main => "Văn bản chính",
+            Annex => "Phụ lục",
+        };
+        let numbers = a
+            .pages
+            .iter()
+            .map(u32::to_string)
+            .collect::<Vec<_>>()
+            .join(", ");
+        location.insert(a.anchor.clone(), format!("{label} · Trang PDF {numbers}"));
+    }
+    let mut audiences = BTreeSet::new();
+    for tag in record.audience_tags {
+        let audience =
+            parse_audience(&tag.audience).ok_or(CorpusError("unknown NĐ301 audience tag"))?;
+        if tag.rationale.trim().is_empty()
+            || !document
+                .section(&tag.anchor)
+                .is_some_and(|s| !tag.exact_quote.is_empty() && s.text.contains(&tag.exact_quote))
+        {
+            return Err(CorpusError("NĐ301 audience evidence mismatch"));
+        }
+        audiences.insert(audience);
+    }
+    if audiences != BTreeSet::from([Audience::Family, Audience::PublicAdministration]) {
+        return Err(CorpusError("NĐ301 exact audience coverage mismatch"));
+    }
+    Ok(VerifiedReaderDocument {
+        document,
+        location,
+        coverage_note: record.coverage_note,
+        caveats: record.normalization_caveats,
+        metadata_conflict: record.metadata_conflict,
+        signature_note: record.signature_note,
+        audiences,
+        route: "/documents/nghi-dinh-301-2026-nd-cp/".into(),
+        kind: "Nghị định".into(),
+        page_count: 26,
+    })
 }
 fn load_exact(spec: &Spec, input: &str) -> Result<VerifiedReaderDocument, CorpusError> {
     if sha256(input.as_bytes()) != spec.sha {
@@ -431,7 +549,12 @@ fn load_exact(spec: &Spec, input: &str) -> Result<VerifiedReaderDocument, Corpus
 }
 /// Content identifier of the exact admitted release; never include local/private files.
 pub fn release_id() -> String {
-    let ordered = SPECS.iter().map(|s| s.sha).collect::<Vec<_>>().join("|");
+    let ordered = SPECS
+        .iter()
+        .map(|s| s.sha)
+        .chain([ND301_DATA_SHA, ND301_REVIEW_SHA])
+        .collect::<Vec<_>>()
+        .join("|");
     sha256(format!("vietlaw-reader-v2|{ordered}").as_bytes())
 }
 pub fn pages() -> Result<BTreeMap<String, String>, CorpusError> {
@@ -556,12 +679,12 @@ mod tests {
         );
         assert!(load_exact(&SPECS[0], &TT_DATA.replace("2025-09-05", "2017-03-31")).is_err());
         let docs = load_registry().unwrap();
-        assert_eq!(docs.len(), 10);
+        assert_eq!(docs.len(), 11);
         assert_eq!(
             docs.iter()
                 .map(|d| d.document.text().sections.len())
                 .sum::<usize>(),
-            95
+            127
         );
     }
     #[test]
@@ -580,10 +703,38 @@ mod tests {
         assert!(load_exact(spec, &bad).is_err());
     }
     #[test]
+    fn exact_nd301_both_components_and_receipt_fail_closed() {
+        let d = load_nd301_exact(ND301_DATA, ND301_REVIEW).unwrap();
+        assert!(d.document.source_proof().is_none());
+        assert_eq!(d.document.text().sections.len(), 32);
+        let b = d.document.source_bundle().unwrap();
+        assert_eq!(b.version_digest().unwrap(), ND301_BUNDLE_PIN);
+        let (main, main_sha, p) = d.component_pages("d6").unwrap();
+        assert_eq!(
+            (main, main_sha, p),
+            (
+                b.components[0].exact_url.as_str(),
+                b.components[0].pdf_sha256.as_str(),
+                &[4, 5, 6, 7][..]
+            )
+        );
+        let (annex, annex_sha, p) = d.component_pages("annex-p02").unwrap();
+        assert_eq!(
+            (annex, annex_sha, p),
+            (
+                b.components[1].exact_url.as_str(),
+                b.components[1].pdf_sha256.as_str(),
+                &[2][..]
+            )
+        );
+        assert!(load_nd301_exact(&ND301_DATA.replace("2027", "2028"), ND301_REVIEW).is_err());
+        assert!(load_nd301_exact(ND301_DATA, &format!("{ND301_REVIEW} ")).is_err());
+    }
+    #[test]
     fn output_reader_has_all_anchors_and_caveats() {
         let docs = load_registry().unwrap();
         let p = pages().unwrap();
-        assert_eq!(p.len(), 21);
+        assert_eq!(p.len(), 22);
         for d in docs {
             let h = &p[&format!("{}index.html", d.route.trim_start_matches('/'))];
             for s in &d.document.text().sections {
@@ -593,16 +744,23 @@ mod tests {
                     s.anchor
                 );
             }
+            if let Some(proof) = d.document.source_proof() {
+                assert!(h.contains(&proof.signed_pdf_url));
+            } else {
+                let bundle = d.document.source_bundle().unwrap();
+                for c in &bundle.components {
+                    assert!(h.contains(&c.exact_url) && h.contains(&c.pdf_sha256));
+                }
+            }
             assert!(
-                h.contains(&d.document.source_proof().unwrap().signed_pdf_url)
-                    && h.contains(&d.document.source_proof().unwrap().attribution)
+                h.contains(d.document.attribution())
                     && h.contains("Chưa xác minh")
                     && h.contains("Chưa có tóm tắt AI")
             );
             assert!(!h.contains("<img"));
         }
         let index: serde_json::Value = serde_json::from_str(&p["search-index.json"]).unwrap();
-        assert_eq!(index["rows"].as_array().unwrap().len(), 10);
+        assert_eq!(index["rows"].as_array().unwrap().len(), 11);
         for row in index["rows"].as_array().unwrap() {
             let route = row["route"].as_str().unwrap();
             assert!(p.contains_key(&format!("{}index.html", route.trim_start_matches('/'))));
@@ -633,7 +791,7 @@ mod tests {
         let x = build_reader(&a).unwrap();
         let y = build_reader(&b).unwrap();
         assert_eq!(x, y);
-        assert_eq!(x.len(), 21);
+        assert_eq!(x.len(), 22);
         for f in &x {
             assert_eq!(
                 sha256(&fs::read(a.join(&f.relative_path)).unwrap()),
