@@ -3,7 +3,14 @@ export { Quota } from "./quota.js";
 
 export const MODEL = "@cf/aisingapore/gemma-sea-lion-v4-27b-it";
 const MAX_OUTPUT = 500;
-const MAX_INPUT = 4000;
+export const MAX_INPUT = 1500;
+export const AUTHOR_TOKENIZER_REVISION = "81dcc29c47397035880e427b9bf9996254788f54";
+// Author tokenizer normalizes ASCII space to the three-byte metaspace and
+// uses byte fallback BPE; one authored BOS is included. This is an offline
+// source bound, not proof of undocumented provider-side additions.
+export function normalizedPromptByteBound(prompt) {
+  return new TextEncoder().encode(prompt.replaceAll(" ", "▁")).byteLength + 1;
+}
 const MAX_REQUEST_BYTES = 128;
 const MAX_DRAFT_BYTES = 4096;
 const HASH = /^[0-9a-f]{64}$/;
@@ -124,23 +131,23 @@ async function pinnedRequest(admitted, sourceHash) {
   if (!item || typeof item.text !== "string" || !item.text ||
       item.permission_reviewed !== true || !HASH.test(item.document_version_sha256 ?? "") ||
       typeof item.anchor !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(item.anchor) || item.tokenizer_model !== MODEL ||
-      typeof item.tokenizer_revision !== "string" || !/^[0-9a-f]{40}$/.test(item.tokenizer_revision) ||
+      item.author_tokenizer_revision !== AUTHOR_TOKENIZER_REVISION ||
       typeof item.prompt_sha256 !== "string" || !HASH.test(item.prompt_sha256) ||
-      !Number.isSafeInteger(item.verified_prompt_tokens) || item.verified_prompt_tokens < 1 ||
-      item.verified_prompt_tokens > MAX_INPUT || /<(?:start_of_turn|end_of_turn|bos|eos)>/.test(item.text)) {
+      !Number.isSafeInteger(item.author_raw_tokens) || item.author_raw_tokens < 1 ||
+      item.author_bos_tokens !== item.author_raw_tokens + 1 || item.author_bos_tokens > MAX_INPUT || /<(?:start_of_turn|end_of_turn|bos|eos)>/.test(item.text)) {
     return null;
   }
   if (encoder.encode(item.text).byteLength > MAX_INPUT || await sha256(JSON.stringify([item.document_version_sha256,item.anchor,item.text])) !== sourceHash) {
     return null;
   }
   const prompt = rawPrompt(item.text,item.anchor,item.document_version_sha256);
-  // Bytes are an additional conservative guard, NOT proof of token count.
-  // The immutable admission must verify the exact raw prompt, tokenizer
-  // revision, provider model/tokenization (including special tokens) offline.
-  if (encoder.encode(prompt).byteLength > MAX_INPUT || await sha256(prompt) !== item.prompt_sha256) {
+  // Bound the known raw prompt, including the tokenizer's space normalization.
+  // Never trust a caller-supplied estimate or invent provider token counts.
+  const sourceBound = normalizedPromptByteBound(prompt);
+  if (sourceBound > MAX_INPUT || item.author_bos_tokens > sourceBound || await sha256(prompt) !== item.prompt_sha256) {
     return null;
   }
-  return { prompt, promptHash: item.prompt_sha256, tokens: item.verified_prompt_tokens,
+  return { prompt, promptHash: item.prompt_sha256, sourceBound,
     anchor:item.anchor,version:item.document_version_sha256,text:item.text };
 }
 
@@ -161,12 +168,12 @@ function failureType(error) {
 }
 
 function checkedResult(result, input) {
-  const expectedTokens=input.tokens;
   const usage = result?.usage;
   const content = result?.choices?.[0]?.message?.content;
   if (typeof content !== "string" || !content || encoder.encode(content).byteLength > MAX_DRAFT_BYTES ||
       result?.choices?.length !== 1 || result.choices[0].finish_reason !== "stop" ||
-      !Number.isSafeInteger(usage?.prompt_tokens) || usage.prompt_tokens !== expectedTokens ||
+      !Number.isSafeInteger(usage?.prompt_tokens) || usage.prompt_tokens < 1 ||
+      usage.prompt_tokens > input.sourceBound || usage.prompt_tokens > MAX_INPUT ||
       !Number.isSafeInteger(usage?.completion_tokens) ||
       usage.completion_tokens < 1 || usage.completion_tokens > MAX_OUTPUT) return null;
   let draft; try {draft=JSON.parse(content);}catch{return null;}

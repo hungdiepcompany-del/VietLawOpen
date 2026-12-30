@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { createHandler, MODEL, rawPrompt } from "../src/index.js";
+import { createHandler, MODEL, rawPrompt, AUTHOR_TOKENIZER_REVISION, MAX_INPUT, normalizedPromptByteBound } from "../src/index.js";
 const hash = text => createHash("sha256").update(text).digest("hex");
 const token = "x".repeat(48);
 const adminToken = "a".repeat(48);
@@ -11,8 +11,8 @@ const sourceHash = hash(JSON.stringify([version,anchor,text]));
 const promptHash = hash(rawPrompt(text,anchor,version));
 const admitted = {
   [sourceHash]: {
-    text, document_version_sha256:version, anchor, permission_reviewed: true, tokenizer_model: MODEL, tokenizer_revision: "a".repeat(40),
-    prompt_sha256: promptHash, verified_prompt_tokens: 100,
+    text, document_version_sha256:version, anchor, permission_reviewed: true, tokenizer_model: MODEL, author_tokenizer_revision: AUTHOR_TOKENIZER_REVISION,
+    prompt_sha256: promptHash, author_raw_tokens: 99, author_bos_tokens: 100,
   },
 };
 function request(body = JSON.stringify({ source_sha256: sourceHash }), auth = token, path = "/summarize") {
@@ -52,7 +52,7 @@ test("auth/config/empty allowlist and malformed inputs never reach quota or AI",
   }
   assert.equal((await createHandler(admitted).fetch(request(), { ...e, ENABLE_INFERENCE: "false" })).status, 503);
   assert.equal((await createHandler(admitted).fetch(request(), { ...e, ACCOUNT_PLAN_VERIFIED: "PAID" })).status, 503);
-  const bad = { [sourceHash]: { ...admitted[sourceHash], verified_prompt_tokens: undefined } };
+  const bad = { [sourceHash]: { ...admitted[sourceHash], author_raw_tokens: undefined } };
   assert.equal((await createHandler(bad).fetch(request(), e)).status, 503);
   assert.deepEqual(e.events, []);
 });
@@ -68,7 +68,7 @@ test("reserve precedes fixed-model bounded inference and finish precedes draft",
   assert.equal(e.events[1][2].raw, true);
   assert.deepEqual(e.events[2][1], { reservation_id: promptHash, outcome: "success" });
 });
-test("duplicate or exhausted reservation does not call AI; mismatched usage defers", async () => {
+test("duplicate or exhausted reservation does not call AI; invalid usage defers", async () => {
   const e = env();
   e.QUOTA.get = () => ({ fetch: async () => new Response("duplicate", { status: 409 }) });
   assert.equal((await createHandler(admitted).fetch(request(), e)).status, 503);
@@ -76,7 +76,7 @@ test("duplicate or exhausted reservation does not call AI; mismatched usage defe
 
   const f = env();
   f.AI.run = async () => ({ choices: [{ message: {content: "draft"}, finish_reason: "stop" }],
-    usage: { prompt_tokens: 101, completion_tokens: 10 } });
+    usage: { prompt_tokens: MAX_INPUT + 1, completion_tokens: 10 } });
   assert.equal((await createHandler(admitted).fetch(request(), f)).status, 503);
   assert.equal(f.events.at(-1)[1].outcome, "uncertain");
 });
@@ -104,4 +104,27 @@ test("version/anchor binding and exact quote are enforced, no fabricated draft",
   e.AI.run=async()=>({choices:[{message:{content:JSON.stringify({bullets:[{text:"claim",anchor,exact_supporting_quote:"not in source"}]})},finish_reason:"stop"}],usage:{prompt_tokens:100,completion_tokens:10}});
   assert.equal((await createHandler(admitted).fetch(request(),e)).status,503);
   assert.equal(e.events.at(-1)[1].outcome,"uncertain");
+});
+
+test("provider actual usage (not author count) must be present and within hard draft bounds", async () => {
+  const validOutput = { choices: [{message:{content:JSON.stringify({bullets:[{text:"Mẫu",anchor,exact_supporting_quote:text}]})},finish_reason:"stop"}],usage:{prompt_tokens:101,completion_tokens:10}};
+  const success=env(); success.AI.run=async()=>validOutput;
+  assert.equal((await createHandler(admitted).fetch(request(),success)).status,200);
+  for(const usage of [undefined,{prompt_tokens:MAX_INPUT+1,completion_tokens:10},{prompt_tokens:100,completion_tokens:501},{prompt_tokens:0,completion_tokens:10}]) {
+    const e=env();e.AI.run=async()=>({...validOutput,usage});
+    assert.equal((await createHandler(admitted).fetch(request(),e)).status,503);
+    assert.equal(e.events.at(-1)[1].outcome,"uncertain");
+  }
+});
+test("actual one-section candidate is still disabled by default flags",async()=>{
+  const { ADMITTED }=await import("../src/admitted.js");
+  const keys=Object.keys(ADMITTED);assert.equal(keys.length,1);
+  const item=ADMITTED[keys[0]];
+  const prompt=rawPrompt(item.text,item.anchor,item.document_version_sha256);
+  assert.equal(keys[0],hash(JSON.stringify([item.document_version_sha256,item.anchor,item.text])));
+  assert.equal(item.prompt_sha256,hash(prompt));
+  assert.ok(normalizedPromptByteBound(prompt)<=MAX_INPUT);
+  const e=env();
+  assert.equal((await createHandler().fetch(request(JSON.stringify({source_sha256:keys[0]})),{...e,ENABLE_INFERENCE:"false",ACCOUNT_PLAN_VERIFIED:"UNVERIFIED"})).status,503);
+  assert.deepEqual(e.events,[]);
 });

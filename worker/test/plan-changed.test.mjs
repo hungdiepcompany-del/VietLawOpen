@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { MODEL, rawPrompt } from "../src/index.js";
+import { MODEL, rawPrompt, AUTHOR_TOKENIZER_REVISION } from "../src/index.js";
 import { plan } from "../ops/plan-changed.mjs";
 const h = x => createHash("sha256").update(x).digest("hex");
 const ledger = records => ({schema:1,records});
 function entry(text) {
   const version=h("mock"), anchor="mock";
   return [h(JSON.stringify([version,anchor,text])),{text,anchor,document_version_sha256:version,permission_reviewed:true,
-    prompt_sha256:h(rawPrompt(text,anchor,version)),tokenizer_model:MODEL,tokenizer_revision:"1".repeat(40),verified_prompt_tokens:300}];
+    prompt_sha256:h(rawPrompt(text,anchor,version)),tokenizer_model:MODEL,author_tokenizer_revision:AUTHOR_TOKENIZER_REVISION,author_raw_tokens:99,author_bos_tokens:100}];
 }
 test("no ledger is not proof of no prior work; no admissions means no work",()=>{
   assert.equal(plan({},undefined).reason,"missing-ledger"); assert.equal(plan({},ledger([])).reason,"no-change");
@@ -30,7 +30,7 @@ test("all attempts including unknown or failed suppress replay; changed admitted
   }
 });
 test("unreviewed, token overflow or tampered bytes deny the whole batch",()=>{
-  for(const patch of [{permission_reviewed:false},{verified_prompt_tokens:4001},{text:"changed"}]){
+  for(const patch of [{permission_reviewed:false},{author_raw_tokens:4001},{text:"changed"}]){
     const a=entry("Fixture");Object.assign(a[1],patch);
     assert.equal(plan(Object.fromEntries([a,entry("Other")]),ledger([])).status,"Deferred");
   }
