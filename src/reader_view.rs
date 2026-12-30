@@ -242,6 +242,7 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::co
     .unwrap();
 
     h.push_str(&crate::legal_relations::render_reviewed_relations(doc)?);
+    h.push_str(&crate::additive_relations::render_additive_relations(doc)?);
     h.push_str("<div class=\"read-grid\"><aside class=\"toc\" aria-label=\"Mục lục\"><details class=\"panel\"><summary>Mục lục văn bản</summary><nav aria-label=\"Liên kết đến từng phần\"><ol>");
     for section in &d.sections {
         write!(
