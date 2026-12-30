@@ -61,3 +61,7 @@ Thêm toàn văn hợp nhất Luật Hôn nhân và gia đình 121/VBHN-VPQH xá
 ### Biên nhận thay đổi nguồn ngoại tuyến
 
 Chạy riêng `cargo run --locked --offline --example source_queue -- /duong-dan-rieng/receipts.json` với metadata đã đối chiếu và bằng chứng PDF; đọc kết quả so sánh ở stdout, không nhập tự động vào kho. Hỗ trợ đúng từng hồ sơ Huế đã kiểm chứng; NĐ301 nhiều PDF vẫn chờ định dạng đầy đủ. [CLI và kiểm tra](docs/checkpoints/SOURCE-QUEUE-CLI.md), [quyền nguồn và hạn mức](docs/checkpoints/SOURCE-PERMISSION-RATE-POLICY.md). Chưa bật nguồn thu thập định kỳ, quyền RSS/ASMX còn phải xác minh.
+
+### So sánh riêng nguồn hai PDF của NĐ301
+
+Công cụ ngoại tuyến v2 `cargo run --locked --offline --example source_bundle_queue -- /duong-dan-rieng/nd301-comparison.json` dùng biên nhận cả văn bản chính **và** phụ lục của nguồn đã được duyệt, đối chiếu đúng bản ghim riêng từng PDF; kết quả chỉ là bằng chứng so sánh, không xác nhận hiệu lực hay tự nhập phiên bản mới. V1 vẫn không nhận nguồn nhiều PDF, không mở thu thập tự động. [Checkpoint NĐ301 v2](docs/checkpoints/ND301-V2-MANUAL-QUEUE.md).
