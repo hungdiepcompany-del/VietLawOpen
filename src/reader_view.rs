@@ -224,6 +224,11 @@ pub fn render_catalog(
             let d = doc.document.text();
             let mut scoped_notice = crate::source_status_events::render_notice(doc, true)?;
             scoped_notice.push_str(&crate::hue_source_relations::render_notice(doc, true)?);
+            if d.doc_key == "chinhphu:215244" {
+                scoped_notice.push_str("<p class=\"small\">Bản hợp nhất xác thực ngày 27/08/2025, không phải luật ban hành mới; <a href=\"/documents/luat-52-2014-qh13/\">xem bản gốc lịch sử 2014</a>.</p>");
+            } else if d.doc_key == "chinhphu:175351" {
+                scoped_notice.push_str("<p class=\"small\">Bản gốc lịch sử năm 2014. <a href=\"/documents/vbhn-121-2025-vpqh/\">Đọc riêng văn bản hợp nhất 27/08/2025</a>.</p>");
+            }
             write!(&mut h,
                 "<section class=\"card\" aria-labelledby=\"catalog-entry-{i}\"><p class=\"eyebrow\">{} · {}</p><h2 id=\"catalog-entry-{i}\"><a href=\"{}\">{}</a></h2><p class=\"meta\">{} · {}</p><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p>{}<p>{}</p><p class=\"small\">{}</p><ul class=\"actions\"><li><a class=\"primary\" href=\"{}\">Đọc văn bản</a></li><li><a href=\"{}\">Hồ sơ nguồn</a></li></ul></section>",
                 esc(&doc.kind), esc(&d.number), esc(&doc.route), esc(&d.title), esc(&d.issuer),
@@ -264,11 +269,14 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::co
         esc(&d.issuer),
         esc(&d.number),
         esc(d.issued_on.as_deref().unwrap_or("Chưa xác minh")),
-        esc(d.stated_effective_on.as_deref().unwrap_or("Chưa xác minh"))
+        esc(d.stated_effective_on.as_deref().unwrap_or(if d.doc_key == "chinhphu:215244" { "Không có ngày hiệu lực riêng của bản hợp nhất" } else { "Chưa xác minh" }))
     )
     .unwrap();
     if d.doc_key == "chinhphu:175351" {
-        h.push_str("<section class=\"notice\" aria-labelledby=\"original-law-version\"><h2 id=\"original-law-version\">Bản gốc lịch sử năm 2014</h2><p>Không phải văn bản hợp nhất hoặc xác nhận hiệu lực hiện hành. Đã có <a href=\"https://vanban.chinhphu.vn/?classid=1&amp;docid=214577&amp;orggroupid=1&amp;pageid=27160\">hồ sơ Luật 81/2025/QH15</a> và <a href=\"https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-121-vbhn-vpqh-46059.htm\">hồ sơ văn bản hợp nhất 121/VBHN-VPQH ngày 27/08/2025</a> riêng. Không dùng quy định cũ ở Điều 123 như quy định hiện hành. Chưa đưa toàn văn hai nguồn này vào kho.</p><p>Hai phần chữ bị cắt một phần tại khoản 1 Điều 5 (PDF trang 4), khoản 2 Điều 34 (trang 12) được đối chiếu với <a href=\"https://congbao.chinhphu.vn/van-ban/luat-so-52-2014-qh13-6127.htm\">Công báo chính thức số 681 + 682, ngày 16/07/2014</a>, bản PDF được lập chỉ mục; chưa xác minh byte PDF Công báo, không phải bản sao ảnh nguyên dạng.</p></section>");
+        h.push_str("<section class=\"notice\" aria-labelledby=\"original-law-version\"><h2 id=\"original-law-version\">Bản gốc lịch sử năm 2014</h2><p>Không phải văn bản hợp nhất hoặc xác nhận hiệu lực hiện hành. Đã có <a href=\"https://vanban.chinhphu.vn/?classid=1&amp;docid=214577&amp;orggroupid=1&amp;pageid=27160\">hồ sơ Luật 81/2025/QH15</a> và <a href=\"https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-121-vbhn-vpqh-46059.htm\">hồ sơ văn bản hợp nhất 121/VBHN-VPQH ngày 27/08/2025</a> riêng. Không dùng quy định cũ ở Điều 123 như quy định hiện hành. Đọc <a href=\"/documents/vbhn-121-2025-vpqh/\">toàn văn hợp nhất tại VietLawOpen</a>; Luật 81 chỉ được dẫn chứng phần sửa đổi liên quan.</p><p>Hai phần chữ bị cắt một phần tại khoản 1 Điều 5 (PDF trang 4), khoản 2 Điều 34 (trang 12) được đối chiếu với <a href=\"https://congbao.chinhphu.vn/van-ban/luat-so-52-2014-qh13-6127.htm\">Công báo chính thức số 681 + 682, ngày 16/07/2014</a>, bản PDF được lập chỉ mục; chưa xác minh byte PDF Công báo, không phải bản sao ảnh nguyên dạng.</p></section>");
+    }
+    if matches!(d.doc_key.as_str(), "chinhphu:175351" | "chinhphu:215244") {
+        h.push_str("<section class=\"notice\" aria-labelledby=\"family-consolidation\"><h2 id=\"family-consolidation\">Bản gốc, hợp nhất và mốc sửa đổi</h2><p><a href=\"/documents/luat-52-2014-qh13/#d123\">Điều 123 bản gốc 2014</a> · <a href=\"/documents/vbhn-121-2025-vpqh/#d123\">Điều 123 bản hợp nhất 27/08/2025</a> · <a href=\"/documents/vbhn-121-2025-vpqh/#note2\">Chú thích 2 trong bản hợp nhất</a>.</p><p><strong>Sửa đúng khoản 3 Điều 123:</strong> khoản 13 Điều 2 Luật 81/2025/QH15 thay cụm từ “Tòa án nhân dân cấp huyện” bằng “Tòa án nhân dân khu vực”. Điều 3 ghi 01/07/2025. <a href=\"https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/81qh.signed.pdf#page=25\">PDF Luật 81, trang 25</a> · <a href=\"https://vanban.chinhphu.vn/?classid=1&amp;docid=214577&amp;orggroupid=1&amp;pageid=27160\">Hồ sơ nguồn</a>.</p><p>Văn bản hợp nhất xác thực ngày 27/08/2025, không có ngày hiệu lực riêng; không kết luận hiệu lực hiện tại hoặc thẩm quyền cho vụ việc cụ thể. Chưa rà soát đầy đủ điều khoản chuyển tiếp và thay đổi sau đó.</p></section>");
     }
     h.push_str(&crate::source_status_events::render_notice(doc, false)?);
     h.push_str(&crate::hue_source_relations::render_notice(doc, false)?);

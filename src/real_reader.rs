@@ -31,6 +31,11 @@ const HUE21_DATA_SHA: &str = "27120fc319c8de7a9c67cc80830e65426b43b46693574e7fa3
 const HUE35_DATA: &str = include_str!("../data/approved/hue-nq-35-2026-nq-hdnd.json");
 const HUE35_DATA_SHA: &str = "da5dff3b1fa2a3d2a45d0320a41198317b060a4a48c72791935d06913974ed18";
 
+const VBHN121_DATA: &str = include_str!("../data/approved/vbhn-121-2025-vpqh.json");
+const VBHN121_DATA_SHA: &str = "383f53abeaf19e3160f23e9c7a1f31aac07e162730b6dbf8f2d5888606ed8023";
+const VBHN121_REVIEW: &str = include_str!("../data/evidence/vbhn121-law81-provenance-review.json");
+const VBHN121_REVIEW_SHA: &str = "b1e7b22f0ffce5c743d1d0ef584125a0354f33f6ef086dab6aab30911c78cbf8";
+
 struct Spec {
     data: &'static str,
     sha: &'static str,
@@ -41,7 +46,7 @@ struct Spec {
     number: &'static str,
     issuer: &'static str,
     date: &'static str,
-    start: &'static str,
+    start: Option<&'static str>,
     slug: &'static str,
     kind: &'static str,
     pages: u32,
@@ -59,7 +64,7 @@ const SPECS: [Spec; 10] = [
         number: "02/2025/TT-VPCP",
         issuer: "Văn phòng Chính phủ",
         date: "2025-09-05",
-        start: "2025-09-05",
+        start: Some("2025-09-05"),
         slug: "tt-02-2025-tt-vpcp",
         kind: "Thông tư",
         pages: 13,
@@ -76,7 +81,7 @@ const SPECS: [Spec; 10] = [
         number: "110/2025/UBTVQH15",
         issuer: "Ủy ban Thường vụ Quốc hội",
         date: "2025-10-17",
-        start: "2026-01-01",
+        start: Some("2026-01-01"),
         slug: "nq-110-2025-ubtvqh15",
         kind: "Nghị quyết",
         pages: 1,
@@ -93,7 +98,7 @@ const SPECS: [Spec; 10] = [
         number: "43/2024/QH15",
         issuer: "Quốc hội",
         date: "2024-06-29",
-        start: "2024-08-01",
+        start: Some("2024-08-01"),
         slug: "luat-43-2024-qh15",
         kind: "Luật",
         pages: 2,
@@ -110,7 +115,7 @@ const SPECS: [Spec; 10] = [
         number: "76/2024/NĐ-CP",
         issuer: "Chính phủ",
         date: "2024-07-01",
-        start: "2024-07-01",
+        start: Some("2024-07-01"),
         slug: "nghi-dinh-76-2024-nd-cp",
         kind: "Nghị định",
         pages: 3,
@@ -127,7 +132,7 @@ const SPECS: [Spec; 10] = [
         number: "25/2025/TT-BNV",
         issuer: "Bộ Nội vụ",
         date: "2025-12-29",
-        start: "2026-01-01",
+        start: Some("2026-01-01"),
         slug: "tt-25-2025-tt-bnv",
         kind: "Thông tư",
         pages: 2,
@@ -144,7 +149,7 @@ const SPECS: [Spec; 10] = [
         number: "204/2025/QH15",
         issuer: "Quốc hội",
         date: "2025-06-17",
-        start: "2025-07-01",
+        start: Some("2025-07-01"),
         slug: "nq-204-2025-qh15",
         kind: "Nghị quyết",
         pages: 1,
@@ -161,7 +166,7 @@ const SPECS: [Spec; 10] = [
         number: "37/2026/TT-BNV",
         issuer: "Bộ Nội vụ",
         date: "2026-12-29",
-        start: "2027-03-01",
+        start: Some("2027-03-01"),
         slug: "tt-37-2026-tt-bnv",
         kind: "Thông tư",
         pages: 3,
@@ -178,7 +183,7 @@ const SPECS: [Spec; 10] = [
         number: "03/2026/NQ-HĐND",
         issuer: "Hội đồng nhân dân tỉnh Khánh Hòa",
         date: "2026-01-16",
-        start: "2026-01-26",
+        start: Some("2026-01-26"),
         slug: "kh-03-2026-nq-hdnd",
         kind: "Nghị quyết",
         pages: 3,
@@ -195,7 +200,7 @@ const SPECS: [Spec; 10] = [
         number: "47/2019/TT-BTC",
         issuer: "Bộ Tài chính",
         date: "2019-08-05",
-        start: "2019-09-20",
+        start: Some("2019-09-20"),
         slug: "tt-47-2019-tt-btc",
         kind: "Thông tư",
         pages: 5,
@@ -212,7 +217,7 @@ const SPECS: [Spec; 10] = [
         number: "130/2017/TT-BTC",
         issuer: "Bộ Tài chính",
         date: "2017-12-04",
-        start: "2018-01-20",
+        start: Some("2018-01-20"),
         slug: "tt-130-2017-tt-btc",
         kind: "Thông tư",
         pages: 4,
@@ -231,12 +236,29 @@ const L52_SPEC: Spec = Spec {
     number: "52/2014/QH13",
     issuer: "Quốc hội",
     date: "2014-06-19",
-    start: "2015-01-01",
+    start: Some("2015-01-01"),
     slug: "luat-52-2014-qh13",
     kind: "Luật",
     pages: 43,
     reviewed_blank_pages: &[],
     sections: 151,
+};
+const VBHN121_SPEC: Spec = Spec {
+    data: VBHN121_DATA,
+    sha: VBHN121_DATA_SHA,
+    pdf: "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/121-vbhn-vpqh.pdf",
+    portal: "https://vanban.chinhphu.vn/?docid=215244&pageid=27160",
+    pdf_sha: "c73259c908b0b39e601b1986782b3629a8b96fb4a457ac0370f1aadb378689f8",
+    key: "chinhphu:215244",
+    number: "121/VBHN-VPQH",
+    issuer: "Văn phòng Quốc hội",
+    date: "2025-08-27",
+    start: None,
+    slug: "vbhn-121-2025-vpqh",
+    kind: "Văn bản hợp nhất",
+    pages: 40,
+    reviewed_blank_pages: &[],
+    sections: 156,
 };
 const HUE21_SPEC: Spec = Spec {
     data: HUE21_DATA,
@@ -248,7 +270,7 @@ const HUE21_SPEC: Spec = Spec {
     number: "21/2024/NQ-HĐND",
     issuer: "Hội đồng nhân dân tỉnh Thừa Thiên Huế",
     date: "2024-11-15",
-    start: "2024-11-25",
+    start: Some("2024-11-25"),
     slug: "hue-nq-21-2024-nq-hdnd",
     kind: "Nghị quyết",
     pages: 3,
@@ -265,7 +287,7 @@ const HUE35_SPEC: Spec = Spec {
     number: "35/2026/NQ-HĐND",
     issuer: "Hội đồng nhân dân thành phố Huế",
     date: "2026-08-20",
-    start: "2026-09-01",
+    start: Some("2026-09-01"),
     slug: "hue-nq-35-2026-nq-hdnd",
     kind: "Nghị quyết",
     pages: 2,
@@ -372,6 +394,8 @@ pub fn load_registry() -> Result<Vec<VerifiedReaderDocument>, CorpusError> {
     crate::hue_source_relations::verify_pair(&hue21, &hue35)?;
     docs.push(hue21);
     docs.push(hue35);
+    let consolidation = load_vbhn121_exact(VBHN121_DATA, VBHN121_REVIEW)?;
+    docs.push(consolidation);
 
     let mut ids = BTreeSet::new();
     let mut routes = BTreeSet::new();
@@ -532,6 +556,62 @@ fn load_l52_exact(input: &str, review: &str) -> Result<VerifiedReaderDocument, C
     }
     Ok(d)
 }
+/// Separate consolidation, not a replacement of the original or a new enactment.
+fn load_vbhn121_exact(input: &str, review: &str) -> Result<VerifiedReaderDocument, CorpusError> {
+    if sha256(review.as_bytes()) != VBHN121_REVIEW_SHA {
+        return Err(CorpusError("consolidation review digest"));
+    }
+    let r: serde_json::Value =
+        serde_json::from_str(review).map_err(|_| CorpusError("consolidation review schema"))?;
+    if r["source_doc_key"] != VBHN121_SPEC.key
+        || r["approved_record_sha256"] != VBHN121_DATA_SHA
+        || r["official_pdf_sha256"] != VBHN121_SPEC.pdf_sha
+        || r["physical_pages"] != 40
+        || r["article_count"] != 133
+        || r["section_count"] != 156
+        || r["scan_page"] != 40
+        || r["original_not_grafted"] != true
+        || !r["own_stated_effective_on"].is_null()
+        || r["current_legal_status"] != "unknown"
+        || r["law81"]["source_doc_key"] != "chinhphu:214577"
+        || r["law81"]["source_scope"] != "Điều 2 khoản 13"
+        || r["law81"]["source_page"] != 25
+        || r["law81"]["official_pdf_sha256"]
+            != "8dde2d587feabb8ec6431f1399c18c1671c6bd88cd15ebdfa885d8e0a60a087a"
+        || r["law81"]["target"] != "52/2014/QH13 Điều 123 khoản 3"
+        || r["law81"]["stated_commencement"] != "2025-07-01"
+        || r["law81"]["full_document_admitted"] != false
+    {
+        return Err(CorpusError("consolidation receipt scope"));
+    }
+    let d = load_exact(&VBHN121_SPEC, input)?;
+    let articles: Vec<_> = d
+        .document
+        .text()
+        .sections
+        .iter()
+        .filter_map(|s| s.anchor.strip_prefix('d')?.parse::<u32>().ok())
+        .collect();
+    if articles != (1..=133).collect::<Vec<_>>()
+        || d.location["footnote-1"] != "Trang PDF 1"
+        || d.location["note2"] != "Trang PDF 37"
+        || d.location["note3"] != "Trang PDF 39"
+        || d.location["d132"] != "Trang PDF 40"
+        || d.location["d133"] != "Trang PDF 40"
+        || !d
+            .document
+            .section("d123")
+            .is_some_and(|s| s.text.contains("Tòa án nhân dân khu vực[2]"))
+        || !d.document.section("note2").is_some_and(|s| {
+            s.text.contains("Tòa án nhân dân cấp huyện")
+                && s.text.contains("Tòa án nhân dân khu vực")
+        })
+    {
+        return Err(CorpusError("consolidation incomplete scope"));
+    }
+    Ok(d)
+}
+
 fn load_exact(spec: &Spec, input: &str) -> Result<VerifiedReaderDocument, CorpusError> {
     if sha256(input.as_bytes()) != spec.sha {
         return Err(CorpusError("reviewed source digest mismatch"));
@@ -562,7 +642,7 @@ fn load_exact(spec: &Spec, input: &str) -> Result<VerifiedReaderDocument, Corpus
         || record.document.number != spec.number
         || record.document.issuer != spec.issuer
         || record.document.issued_on.as_deref() != Some(spec.date)
-        || record.document.stated_effective_on.as_deref() != Some(spec.start)
+        || record.document.stated_effective_on.as_deref() != spec.start
         || record.document.sections.len() != spec.sections
         || record.source_locations.len() != spec.sections
         || record.normalization_caveats.is_empty()
@@ -675,6 +755,8 @@ pub fn release_id() -> String {
             HUE21_DATA_SHA,
             HUE35_DATA_SHA,
             crate::hue_source_relations::REVIEW_SHA,
+            VBHN121_DATA_SHA,
+            VBHN121_REVIEW_SHA,
         ])
         .collect::<Vec<_>>()
         .join("|");
@@ -802,12 +884,12 @@ mod tests {
         );
         assert!(load_exact(&SPECS[0], &TT_DATA.replace("2025-09-05", "2017-03-31")).is_err());
         let docs = load_registry().unwrap();
-        assert_eq!(docs.len(), 14);
+        assert_eq!(docs.len(), 15);
         assert_eq!(
             docs.iter()
                 .map(|d| d.document.text().sections.len())
                 .sum::<usize>(),
-            294
+            450
         );
     }
     #[test]
@@ -860,6 +942,40 @@ mod tests {
         );
     }
     #[test]
+    fn exact_vbhn121_separate_consolidation_fail_closed() {
+        let doc = load_vbhn121_exact(VBHN121_DATA, VBHN121_REVIEW).unwrap();
+        assert!(doc.document.text().stated_effective_on.is_none());
+        assert_eq!(doc.document.text().sections.len(), 156);
+        assert!(
+            load_vbhn121_exact(
+                &VBHN121_DATA.replace("khu vực[2]", "cấp huyện[2]"),
+                VBHN121_REVIEW
+            )
+            .is_err()
+        );
+        assert!(
+            load_vbhn121_exact(
+                VBHN121_DATA,
+                &VBHN121_REVIEW.replace("2025-07-01", "2025-08-27")
+            )
+            .is_err()
+        );
+        let original = load_l52_exact(L52_DATA, L52_REVIEW).unwrap();
+        assert!(
+            original
+                .document
+                .section("d123")
+                .unwrap()
+                .text
+                .contains("Tòa án nhân dân cấp huyện")
+        );
+        assert_ne!(
+            original.document.source_proof().unwrap().pdf_sha256,
+            doc.document.source_proof().unwrap().pdf_sha256
+        );
+    }
+
+    #[test]
     fn exact_nd301_both_components_and_receipt_fail_closed() {
         let d = load_nd301_exact(ND301_DATA, ND301_REVIEW).unwrap();
         assert!(d.document.source_proof().is_none());
@@ -891,7 +1007,7 @@ mod tests {
     fn output_reader_has_all_anchors_and_caveats() {
         let docs = load_registry().unwrap();
         let p = pages().unwrap();
-        assert_eq!(p.len(), 25);
+        assert_eq!(p.len(), 26);
         for d in docs {
             let h = &p[&format!("{}index.html", d.route.trim_start_matches('/'))];
             for s in &d.document.text().sections {
@@ -917,7 +1033,7 @@ mod tests {
             assert!(!h.contains("<img"));
         }
         let index: serde_json::Value = serde_json::from_str(&p["search-index.json"]).unwrap();
-        assert_eq!(index["rows"].as_array().unwrap().len(), 14);
+        assert_eq!(index["rows"].as_array().unwrap().len(), 15);
         for row in index["rows"].as_array().unwrap() {
             let route = row["route"].as_str().unwrap();
             assert!(p.contains_key(&format!("{}index.html", route.trim_start_matches('/'))));
@@ -948,7 +1064,7 @@ mod tests {
         let x = build_reader(&a).unwrap();
         let y = build_reader(&b).unwrap();
         assert_eq!(x, y);
-        assert_eq!(x.len(), 25);
+        assert_eq!(x.len(), 26);
         for f in &x {
             assert_eq!(
                 sha256(&fs::read(a.join(&f.relative_path)).unwrap()),

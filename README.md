@@ -53,3 +53,7 @@ Thêm toàn văn nguyên gốc năm 2014 của Luật Hôn nhân và gia đình 
 ### Bản 14 văn bản đã đối chiếu (nhánh phát triển)
 
 Thêm toàn văn gốc NQ21/2024/NQ-HĐND và NQ35/2026/NQ-HĐND về lệ phí giấy phép xây dựng tại Huế, 5 trang nguồn và 16 mục. Đọc riêng phạm vi sửa đổi cơ quan thu và tên địa bàn từ mốc ghi trong hồ sơ 01/09/2026, không suy ra lệ phí hiện hành hoặc áp dụng trên toàn quốc. 14 văn bản, 294 mục, 7 nhóm, chưa xác minh hiệu lực hiện hành và chưa triển khai bản mới. [Checkpoint và nguồn chính thức](docs/checkpoints/HUE21-HUE35-FOURTEEN-READER.md).
+
+### Bản 15 văn bản đã đối chiếu (nhánh phát triển)
+
+Thêm toàn văn hợp nhất Luật Hôn nhân và gia đình 121/VBHN-VPQH xác thực 27/08/2025: 133 điều, 3 chú thích, đủ 40 trang, gồm trang cuối đọc từ bản quét. Giữ riêng bản gốc 2014 và liên kết chính xác sửa cụm từ tại khoản 3 Điều 123 theo Luật 81/2025/QH15 từ mốc 01/07/2025. Không đặt ngày hiệu lực riêng cho bản hợp nhất, không kết luận hiệu lực hiện tại. 15 văn bản, 450 mục, 7 nhóm, chưa triển khai bản mới. [Checkpoint](docs/checkpoints/VBHN121-LAW81-FIFTEEN-READER.md).

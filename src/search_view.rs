@@ -198,7 +198,7 @@ mod tests {
         }
     }
     #[test]
-    fn fourteen_source_reference_parity_vectors() {
+    fn fifteen_source_reference_parity_vectors() {
         let docs = crate::real_reader::load_registry().unwrap();
         let refs: Vec<_> = docs
             .iter()
@@ -285,6 +285,18 @@ mod tests {
             },
             Query {
                 q: "thoi diem ket thuc bac hoc pho thong",
+                ..Default::default()
+            },
+            Query {
+                q: "121/VBHN-VPQH",
+                ..Default::default()
+            },
+            Query {
+                q: "toa an nhan dan khu vuc",
+                ..Default::default()
+            },
+            Query {
+                q: "toa an nhan dan cap huyen",
                 ..Default::default()
             },
             Query {
@@ -403,6 +415,24 @@ mod tests {
         assert_eq!(
             family_hit.pdf_sha256,
             "5c8b6404a81129b5f90b9ff2cfb96701a178a81aacb86c12e9126a3a3abc87c1"
+        );
+        let consolidation = i
+            .search(
+                Query {
+                    q: "121/VBHN-VPQH",
+                    ..Default::default()
+                },
+                None,
+            )
+            .unwrap();
+        let hit = consolidation
+            .hits
+            .iter()
+            .find(|h| h.doc_key == "chinhphu:215244")
+            .unwrap();
+        assert_eq!(
+            hit.pdf_sha256,
+            "c73259c908b0b39e601b1986782b3629a8b96fb4a457ac0370f1aadb378689f8"
         );
         let hue = i
             .search(

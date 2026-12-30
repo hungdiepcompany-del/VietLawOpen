@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "source_doc_key": "chinhphu:215244",
+  "approved_record_sha256": "383f53abeaf19e3160f23e9c7a1f31aac07e162730b6dbf8f2d5888606ed8023",
+  "official_pdf_sha256": "c73259c908b0b39e601b1986782b3629a8b96fb4a457ac0370f1aadb378689f8",
+  "official_portal": "https://vanban.chinhphu.vn/?docid=215244&pageid=27160",
+  "physical_pages": 40,
+  "article_count": 133,
+  "section_count": 156,
+  "footnotes": [
+    "footnote-1",
+    "note2",
+    "note3"
+  ],
+  "native_pages": [
+    1,
+    39
+  ],
+  "scan_page": 40,
+  "independent_review": "PASS all three ranges",
+  "lanes": [
+    {
+      "candidate_sha256": "a92e07f0915c91495518a2746f000b7147db81cd7d5ba3d9f6561cdac12e1981",
+      "source_receipt_sha256": "f6c469bbc5d8b69cdc64861876a9fca8cf18fcbe16a3875d57b29a668bdde1f0",
+      "independent_peer_receipt_sha256": "0cc6a322dc9a910a88e1d4196845abff0df57f4b3e4878ddd00dc85ccc70841b"
+    },
+    {
+      "candidate_sha256": "4b05a7b481607c52337ced548f8500968eb09aadc6ee5269c5e30aea663814c2",
+      "source_receipt_sha256": "e1d067c99db8cda5602150af113239eb4781ab68d5f472890c582464482e2316",
+      "independent_peer_receipt_sha256": "1f15f48262bd2c4264fbaadac65b105673f639b05eb9aff0b244287615d58304"
+    },
+    {
+      "candidate_sha256": "94ea93dcf857068a2c1181fbfb6a67bdadd5f04a3bfa0500052460b121b19cbf",
+      "source_receipt_sha256": "c20ca13ec0925a8f49e59dc39843529d2d9750b807aa942deb45545c375582d4",
+      "independent_peer_receipt_sha256": "8db440ffbfb76ec945361bd89872413d871834c61ae017a9fd39da186dcfad46"
+    }
+  ],
+  "preintake_receipt_sha256": "2c89d8c27411c9f4c7137889a6b97d1c089a397c2d980652796a6eb2bdae99ce",
+  "original_not_grafted": true,
+  "own_stated_effective_on": null,
+  "current_legal_status": "unknown",
+  "law81": {
+    "source_doc_key": "chinhphu:214577",
+    "official_portal": "https://vanban.chinhphu.vn/?classid=1&docid=214577&orggroupid=1&pageid=27160",
+    "official_pdf": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/81qh.signed.pdf",
+    "official_pdf_sha256": "8dde2d587feabb8ec6431f1399c18c1671c6bd88cd15ebdfa885d8e0a60a087a",
+    "source_receipt_sha256": "06bbc3067f27b1fdac379a64568931e2f621f4ff13eacdd484eb9c1b29df8b43",
+    "peer_receipt_sha256": "1f15f48262bd2c4264fbaadac65b105673f639b05eb9aff0b244287615d58304",
+    "source_scope": "Điều 2 khoản 13",
+    "source_page": 25,
+    "commencement_scope": "Điều 3",
+    "commencement_page": 25,
+    "stated_commencement": "2025-07-01",
+    "target": "52/2014/QH13 Điều 123 khoản 3",
+    "old_phrase": "Tòa án nhân dân cấp huyện",
+    "new_phrase": "Tòa án nhân dân khu vực",
+    "current_status": "unknown",
+    "full_document_admitted": false
+  }
+}
