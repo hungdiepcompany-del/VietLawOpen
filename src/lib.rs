@@ -1,0 +1,18 @@
+//! Offline Rust core and source-reviewed static reader preview. No live source fetching or legal-status claims.
+pub mod audience;
+pub mod corpus;
+pub mod document_view;
+pub mod history;
+pub mod legal_relations;
+pub mod model;
+pub mod persistence;
+pub mod reader_view;
+pub mod real_reader;
+pub mod search;
+pub mod search_view;
+pub mod snapshot;
+pub mod snapshot_model;
+pub mod summary;
+pub mod summary_worker;
+pub mod validity;
+pub mod vbpl;

@@ -1,0 +1,611 @@
+{
+  "schema_version": 1,
+  "document": {
+    "doc_key": "chinhphu:215203",
+    "issued_on": "2025-09-05",
+    "issuer": "Văn phòng Chính phủ",
+    "number": "02/2025/TT-VPCP",
+    "sections": [
+      {
+        "anchor": "preamble",
+        "label": "Phần căn cứ và mở đầu",
+        "text": "VĂN PHÒNG CHÍNH PHỦ\nSố: 02/2025/TT-VPCP\n\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nHà Nội, ngày 05 tháng 9 năm 2025\n\nTHÔNG TƯ\nHướng dẫn thực hiện quy định về Công báo điện tử\n\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật được sửa đổi, bổ sung bởi Nghị định số 187/2025/NĐ-CP;\nCăn cứ Nghị định số 36/2025/NĐ-CP ngày 25 tháng 02 năm 2025 của Chính phủ quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Văn phòng Chính phủ;\nTheo đề nghị của Tổng Giám đốc Cổng Thông tin điện tử Chính phủ;\nBộ trưởng, Chủ nhiệm Văn phòng Chính phủ ban hành Thông tư hướng dẫn thực hiện quy định về Công báo điện tử."
+      },
+      {
+        "anchor": "d1",
+        "label": "Điều 1. Phạm vi điều chỉnh, đối tượng áp dụng",
+        "text": "1. Phạm vi điều chỉnh\nThông tư này hướng dẫn về hình thức, thể thức, kỹ thuật trình bày Công báo điện tử; gửi, tiếp nhận, đăng văn bản trên Công báo điện tử; phối hợp xử lý văn bản có sai sót trong quá trình tiếp nhận văn bản, đăng Công báo điện tử; quản lý, lưu trữ Công báo điện tử và văn bản gửi đăng Công báo điện tử.\n2. Đối tượng áp dụng\nThông tư này áp dụng đối với cơ quan được giao quản lý, xuất bản Công báo điện tử nước Cộng hòa xã hội chủ nghĩa Việt Nam, Công báo điện tử cấp tỉnh; cơ quan ban hành văn bản quy phạm pháp luật, văn bản khác và cơ quan sao lục Điều ước quốc tế."
+      },
+      {
+        "anchor": "d2",
+        "label": "Điều 2. Giải thích từ ngữ",
+        "text": "1. Ấn phẩm Công báo điện tử là tập hợp các văn bản theo quy định tại Khoản 2 và Khoản 3 Điều 7 của Nghị định số 78/2025/NĐ-CP đã được sửa đổi, bổ sung tại Khoản 3 Điều 1 Nghị định số 187/2025/NĐ-CP được đăng tải trên Công báo điện tử nước Cộng hòa xã hội chủ nghĩa Việt Nam đối với các văn bản do cơ quan nhà nước, người có thẩm quyền ở Trung ương ban hành; đăng tải trên hệ thống Công báo điện tử cấp tỉnh đối với các văn bản do cơ quan nhà nước, người có thẩm quyền ở cấp tỉnh, chính quyền địa phương ở đơn vị hành chính - kinh tế đặc biệt, cấp xã ban hành.\nẤn phẩm Công báo điện tử được lưu vào tập tin điện tử có định dạng PDF và được ký số theo quy định của pháp luật, các định dạng khác (.DOC, .DOCX, .XLS, .XLSX…) được đính kèm nếu có. Trường hợp có sự khác nhau về nội dung giữa các định dạng văn bản đăng trên ấn phẩm Công báo điện tử thì sử dụng định dạng PDF làm căn cứ chính thức. Ấn phẩm Công báo điện tử được khai thác không thu tiền.\n2. Công báo điện tử nước Cộng hòa xã hội chủ nghĩa Việt Nam là kênh cung cấp các ấn phẩm Công báo điện tử do Văn phòng Chính phủ quản lý và được xuất bản trên mạng internet có tên miền chính thức tại địa chỉ congbao.chinhphu.vn. Văn phòng Chính phủ giữ bản quyền đối với Công báo điện tử nước Cộng hòa xã hội chủ nghĩa Việt Nam.\n3. Công báo điện tử cấp tỉnh là kênh cung cấp các ấn phẩm Công báo điện tử do Văn phòng Ủy ban nhân dân cấp tỉnh quản lý và được xuất bản trên mạng internet có tên miền chính thức tại địa chỉ congbao.tentinh/thanhpho.gov.vn. Văn phòng Ủy ban nhân dân cấp tỉnh giữ bản quyền đối với Công báo điện tử cấp tỉnh."
+      },
+      {
+        "anchor": "d3",
+        "label": "Điều 3. Hình thức Công báo điện tử",
+        "text": "1. Phần đầu Công báo điện tử gồm:\nQuốc huy, Quốc hiệu, Tiêu ngữ của nước Cộng hòa xã hội chủ nghĩa Việt Nam; chữ CÔNG BÁO (đối với Công báo cấp tỉnh ghi tên tỉnh, thành phố trực thuộc Trung ương nơi xuất bản), cụ thể:\na) Quốc huy được trình bày theo quy định và ở phía trên cùng, bên trái;\nb) Quốc hiệu là: “CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM” được trình bày phía trên cùng, bên phải bằng chữ in hoa, phông chữ Times New Roman, kiểu chữ đứng, đậm, màu đỏ;\nc) Tiêu ngữ là: “Độc lập - Tự do - Hạnh phúc” được trình bày liền phía dưới Quốc hiệu, đặt cân đối với dòng Quốc hiệu bằng chữ in thường, phông chữ Times New Roman, kiểu chữ đứng, đậm, màu đỏ; chữ cái đầu của các cụm từ viết hoa, giữa các cụm từ có gạch nối (-), có cách chữ; phía dưới có đường kẻ đôi theo chiều ngang, màu đỏ, có độ dài bằng độ dài của dòng Tiêu ngữ;\nd) Chữ CÔNG BÁO được trình bày đặt cân đối với dòng Quốc hiệu và Tiêu ngữ bằng chữ in hoa, phông chữ Times New Roman, kiểu chữ đứng, đậm, màu đỏ; phía dưới có đường kẻ đôi theo chiều ngang, màu đỏ, có độ dài bằng chiều rộng phần nội dung của ấn phẩm Công báo điện tử;\nđ) Đối với Công báo điện tử cấp tỉnh: tên tỉnh, thành phố trực thuộc Trung ương nơi xuất bản được trình bày phía dưới chữ Công báo, bên phải bằng chữ in thường, phông chữ Times New Roman, kiểu chữ nghiêng, đậm, màu đen.\n2. Phần giữa Công báo điện tử gồm:\na) Số ấn phẩm Công báo điện tử được trình bày sát lề bên trái, phía dưới đường kẻ đôi bằng chữ in thường, phông chữ Times New Roman, cỡ chữ 14, kiểu chữ đứng, đậm, màu đen;\nb) Ngày, tháng, năm của số ấn phẩm Công báo điện tử được trình bày sát lề bên phải, nằm phía dưới đường kẻ đôi bằng chữ in thường, phông chữ Times New Roman, cỡ chữ 14, kiểu chữ đứng, đậm, màu đen;\nc) Mục lục là danh sách văn bản được đăng trên ấn phẩm Công báo điện tử với số trang tương ứng. Mục lục gồm “VĂN BẢN QUY PHẠM PHÁP LUẬT”, “VĂN BẢN KHÁC” và “ĐIỀU ƯỚC QUỐC TẾ” (nếu có)\n- Chữ MỤC LỤC được trình bày bằng chữ in hoa, phông chữ Times New Roman, cỡ chữ 26, kiểu chữ đứng, đậm, màu đen, căn giữa trang, phía dưới có đường kẻ ngang, nét liền, có độ dài bằng 1/2 độ dài của dòng chữ Mục lục và đặt cân đối so với dòng Mục lục.\n- Các dòng chữ “VĂN BẢN QUY PHẠM PHÁP LUẬT”, “VĂN BẢN KHÁC” và “ĐIỀU ƯỚC QUỐC TẾ” (nếu có) được trình bày bằng chữ in hoa, phông chữ Times New Roman, cỡ chữ 14, kiểu chữ đứng, đậm, màu đen, căn giữa trang.\n- Tên cơ quan ban hành văn bản được trình bày bằng chữ in hoa, phông chữ Times New Roman, cỡ chữ 14, kiểu chữ đứng, màu đen, căn giữa trang; đối với điều ước quốc tế thì không ghi tên cơ quan ban hành văn bản.\n- Ngày, tháng, năm ban hành văn bản được viết đầy đủ, được trình bày bằng chữ in thường, phông chữ Times New Roman, cỡ chữ 14, kiểu chữ đứng, màu đen; các số chỉ ngày, tháng, năm dùng chữ số Ả-rập; đối với những số chỉ ngày nhỏ hơn 10 và tháng 1, tháng 2 phải ghi thêm số 0 ở trước, giữa ngày, tháng, năm dùng dấu gạch ngang (-).\n- Tên loại, số, ký hiệu, trích yếu nội dung, số trang được trình bày bằng chữ in thường, phông chữ Times New Roman, cỡ chữ 14, kiểu chữ đứng, màu đen.\n- Trường hợp văn bản dài, được đăng trên nhiều ấn phẩm Công báo điện tử thì bổ sung trong ngoặc đơn cụm từ “Đăng từ Công báo điện tử số … đến số … ngày … tháng … năm …”, được trình bày bằng chữ in thường, phông chữ Times New Roman, cỡ chữ 14, kiểu chữ đứng, màu đen, căn lề phải. Ví dụ:\n(Đăng từ Công báo điện tử số 01 đến số 32 ngày … tháng … năm …).\n3. Phần cuối Công báo điện tử gồm:\nPhần cuối Công báo điện tử gồm tên, địa chỉ, số điện thoại, địa chỉ thư điện tử của cơ quan xuất bản Công báo, cụ thể:\nTên cơ quan xuất bản Công báo được trình bày bằng chữ in hoa, phông chữ Times New Roman, cỡ chữ 14, kiểu chữ đứng, đậm, màu đen, căn giữa, phía dưới cùng, phía trên có đường kẻ đôi theo chiều ngang, có độ dài bằng độ dài của dòng chữ.\n- Đối với Công báo điện tử nước Cộng hòa xã hội chủ nghĩa Việt Nam ghi:\nVĂN PHÒNG CHÍNH PHỦ XUẤT BẢN\n- Đối với Công báo điện tử cấp tỉnh ghi tên Văn phòng Ủy ban nhân dân cấp tỉnh xuất bản Công báo. Ví dụ:\nVĂN PHÒNG UBND TỈNH NGHỆ AN XUẤT BẢN\n- Địa chỉ, điện thoại liên hệ, địa chỉ thư điện tử được trình bày bằng chữ in thường, phông chữ Times New Roman, cỡ chữ 14, kiểu chữ đứng, màu đen.\n4. Hình thức Công báo điện tử nước Cộng hòa xã hội chủ nghĩa Việt Nam và hình thức Công báo điện tử cấp tỉnh được quy định theo Mẫu số 01 và Mẫu số 02 tại Phụ lục ban hành kèm theo Thông tư này."
+      },
+      {
+        "anchor": "d4",
+        "label": "Điều 4. Thể thức, kỹ thuật trình bày ấn phẩm Công báo điện tử",
+        "text": "1. Số ấn phẩm Công báo điện tử được tính theo năm, sắp xếp theo số tăng dần bắt đầu từ 01 và được trình bày bằng chữ in thường, cỡ chữ 14, kiểu chữ đứng, đậm. Ngày, tháng, năm của số ấn phẩm Công báo điện tử được viết đầy đủ, được trình bày bằng chữ in thường, cỡ chữ 14, kiểu chữ đứng, đậm; các số chỉ ngày, tháng, năm dùng chữ số Ả-rập; đối với những số chỉ ngày nhỏ hơn 10 và tháng 1, 2 phải ghi thêm số 0 ở trước.\n2. Các văn bản đăng trên ấn phẩm Công báo điện tử được trình bày theo quy định tại Nghị định số 78/2025/NĐ-CP đã được sửa đổi, bổ sung bởi Nghị định số 187/2025/NĐ-CP; trường hợp văn bản gửi đăng Công báo điện tử có kích thước không theo chuẩn chung, ấn phẩm Công báo điện tử được trình bày như văn bản chính. Phần nơi nhận, dấu, chữ ký, độ khẩn và số trang trong văn bản được phép lược bỏ.\nBảng biểu, công thức, sơ đồ, bản đồ, mẫu đơn và Điều ước quốc tế được trình bày đúng kích thước, cỡ chữ, phông chữ, hình vẽ của văn bản chính.\n3. Phần tiêu đề (header) gồm chữ CÔNG BÁO, số Công báo, ngày đăng Công báo và số trang (Mẫu số 03 và Mẫu số 04 tại Phụ lục ban hành kèm theo Thông tư này).\na) Chữ CÔNG BÁO, số Công báo, ngày đăng Công báo được trình bày căn giữa bằng chữ in hoa, phông chữ Times New Roman, cỡ chữ 14, kiểu chữ đứng, màu đen, giữa các cụm từ có gạch chéo (/). Ví dụ: CÔNG BÁO/Số 01/Ngày 01-01-2025. Đối với Công báo cấp tỉnh, bổ sung tên tỉnh, thành phố nơi xuất bản. Ví dụ: CÔNG BÁO NGHỆ AN/Số 01/Ngày 01-01-2025;\nb) Số trang được trình bày bằng chữ in thường, phông chữ Times New Roman, cỡ chữ 14, kiểu chữ đứng, màu đen. Tổng số trang ấn phẩm Công báo điện tử được tính từ trang đầu đến trang cuối ấn phẩm Công báo điện tử, số trang hiển thị tại vị trí đầu dòng, bên phải, không hiển thị số trang của trang đầu;\nc) Phía dưới phần tiêu đề có đường kẻ đôi theo chiều ngang, có độ dài bằng phần nội dung của ấn phẩm Công báo điện tử."
+      },
+      {
+        "anchor": "d5",
+        "label": "Điều 5. Gửi, tiếp nhận và đăng văn bản trên ấn phẩm Công báo điện tử",
+        "text": "1. Văn bản gửi đăng trên ấn phẩm Công báo điện tử\na) Cơ quan ban hành văn bản có trách nhiệm gửi bản chính văn bản đăng Công báo điện tử cùng bản điện tử có nội dung chính xác với bản chính văn bản có định dạng chỉnh sửa, biên tập được, đảm bảo nội dung, hình thức, kỹ thuật trình bày văn bản đối với bản chính văn bản và văn bản điện tử, tại phần \"Nơi nhận\" của văn bản có tên \"Công báo\", ở phần trên trang đầu của văn bản ghi dòng chữ “Văn bản gửi đăng tải trên Công báo điện tử”;\nb) Bộ Ngoại giao có trách nhiệm gửi Văn phòng Chính phủ bản sao lục văn bản điều ước quốc tế đã có hiệu lực đối với nước Cộng hòa xã hội chủ nghĩa Việt Nam để đăng tải trên Công báo điện tử theo quy định tại Luật Điều ước quốc tế.\n2. Tiếp nhận văn bản đăng trên ấn phẩm Công báo điện tử\nVăn phòng Chính phủ, Văn phòng Ủy ban nhân dân cấp tỉnh có trách nhiệm tiếp nhận bản chính văn bản và bản điện tử gửi đăng Công báo điện tử; nhập danh mục thông tin, thuộc tính văn bản gửi đăng Công báo điện tử: Tên loại, số, ký hiệu, trích yếu văn bản, cơ quan ban hành, ngày ban hành, ngày nhận văn bản, số trang của văn bản; rà soát, đối chiếu giữa bản chính văn bản và bản điện tử. Trong quá trình tiếp nhận văn bản, nếu phát hiện bản chính văn bản có sai sót thực hiện theo Điều 6 Thông tư này.\n3. Đăng văn bản trên ấn phẩm Công báo điện tử\na) Văn bản được đăng trên ấn phẩm Công báo điện tử theo thứ tự thời gian nhận văn bản và độ khẩn của văn bản;\nb) Trong ấn phẩm Công báo điện tử, văn bản được sắp xếp theo ba phần: Văn bản quy phạm pháp luật; văn bản khác; Điều ước quốc tế (nếu có). Văn bản xếp theo thứ bậc cơ quan ban hành, theo giá trị pháp lý từ cao xuống thấp và số văn bản theo thứ tự tăng dần; nếu cơ quan ban hành cùng cấp được sắp xếp theo bảng chữ cái tiếng Việt hoặc chữ số từ nhỏ đến lớn."
+      },
+      {
+        "anchor": "d6",
+        "label": "Điều 6. Phối hợp xử lý văn bản có sai sót trong quá trình tiếp nhận văn bản, đăng trên ấn phẩm Công báo điện tử",
+        "text": "1. Trong quá trình tiếp nhận văn bản, nếu phát hiện văn bản có sai sót về căn cứ ban hành, lỗi chính tả hoặc sai sót về thể thức, kỹ thuật trình bày, Văn phòng Chính phủ, Văn phòng Ủy ban nhân dân cấp tỉnh phải thông báo ngay cho cơ quan ban hành văn bản biết để kịp thời xử lý, cụ thể:\na) Trường hợp văn bản chính sai sót nhưng chưa đăng Công báo điện tử, trong thời hạn 01 ngày kể từ thời điểm nhận được thông báo, cơ quan ban hành văn bản gửi bản chính xác đến Văn phòng Chính phủ, Văn phòng Ủy ban nhân dân cấp tỉnh thay thế cho bản cũ, đảm bảo việc đăng tải Công báo điện tử đúng thời hạn quy định;\nb) Trường hợp văn bản chính có sai sót nhưng chưa đăng trên Công báo điện tử, cơ quan ban hành văn bản có văn bản đính chính sai sót gửi cơ quan xuất bản Công báo điện tử để đăng văn bản có sai sót và văn bản đính chính trên cùng một ấn phẩm Công báo điện tử;\nc) Trường hợp, cơ quan ban hành văn bản phát hiện có sai sót văn bản chính nhưng văn bản đã được đăng trên Công báo điện tử, cơ quan ban hành văn bản đính chính theo quy định của pháp luật gửi cơ quan xuất bản Công báo điện tử đăng văn bản đính chính trên ấn phẩm Công báo điện tử tiếp theo gần nhất.\n2. Cơ quan xuất bản Công báo điện tử có văn bản đính chính đối với những sai sót trong quá trình xuất bản Công báo điện tử trên cơ sở đối chiếu với văn bản gửi đăng Công báo tại ấn phẩm Công báo điện tử tiếp theo gần nhất.\n(Mẫu số 05 tại Phụ lục ban hành kèm theo Thông tư này)."
+      },
+      {
+        "anchor": "d7",
+        "label": "Điều 7. Quản lý cơ sở dữ liệu Công báo điện tử và lưu trữ văn bản gửi đăng Công báo điện tử",
+        "text": "Văn phòng Chính phủ và Văn phòng Ủy ban nhân dân cấp tỉnh có trách nhiệm:\n1. Quản lý cơ sở dữ liệu Công báo điện tử bao gồm các ấn phẩm Công báo điện tử đã xuất bản và thông tin, thuộc tính văn bản đăng trên Công báo điện tử, đảm bảo tính xác thực, toàn vẹn và an toàn thông tin theo quy định.\n2. Lưu trữ bản chính văn bản và bản điện tử gửi đăng Công báo điện tử theo từng năm; đảm bảo khoa học, thuận tiện cho việc tìm kiếm, đối chiếu. Thời hạn lưu trữ là vĩnh viễn."
+      },
+      {
+        "anchor": "d8",
+        "label": "Điều 8. Trách nhiệm của các cơ quan",
+        "text": "1. Cơ quan ban hành văn bản\na) Cơ quan ban hành văn bản chịu trách nhiệm trước pháp luật về việc không gửi hoặc gửi chậm, gửi không đầy đủ, chính xác văn bản để đăng trên Công báo điện tử;\nb) Thông báo thông tin (tên, số điện thoại, địa chỉ thư điện tử…) của đầu mối cơ quan chịu trách nhiệm gửi bản chính và bản điện tử văn bản đăng trên Công báo điện tử tới cơ quan xuất bản Công báo điện tử.\n2. Cơ quan xuất bản Công báo điện tử:\na) Chịu trách nhiệm về tính chính xác của ấn phẩm Công báo điện tử so với văn bản gửi đăng Công báo điện tử;\nb) Thông báo số điện thoại, địa chỉ thư điện tử của bộ phận tiếp nhận văn bản đăng trên Công báo điện tử tới cơ quan ban hành văn bản.\n3. Văn phòng Chính phủ hướng dẫn, kiểm tra việc thực hiện các nội dung được quy định tại Thông tư này đối với Văn phòng Ủy ban nhân dân cấp tỉnh.\n4. Văn phòng Ủy ban nhân dân cấp tỉnh có trách nhiệm gửi báo cáo tình hình thực hiện quy định xuất bản Công báo điện tử về Văn phòng Chính phủ theo quy định chế độ báo cáo của Văn phòng Chính phủ."
+      },
+      {
+        "anchor": "d9",
+        "label": "Điều 9. Hiệu lực thi hành",
+        "text": "1. Thông tư này có hiệu lực thi hành từ ngày ký ban hành.\n2. Thông tư 01/2017/TT-VPCP ngày 31 tháng 3 năm 2017 của Bộ trưởng, Chủ nhiệm Văn phòng Chính phủ hướng dẫn thực hiện quy định về Công báo tại Nghị định số 34/2016/NĐ-CP ngày 14 tháng 5 năm 2016 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật ban hành văn bản quy phạm pháp luật hết hiệu lực thi hành từ ngày Thông tư này có hiệu lực thi hành.\n3. Bộ, cơ quan ngang bộ, Ủy ban nhân dân tỉnh, thành phố trực thuộc Trung ương và các cơ quan có liên quan chịu trách nhiệm chỉ đạo, tổ chức triển khai thực hiện Thông tư này./."
+      },
+      {
+        "anchor": "appendix-title",
+        "label": "appendix-index — appendix-title",
+        "text": "Phụ lục\nMẪU TRÌNH BÀY CÔNG BÁO\n(Kèm theo Thông tư số 02/2025/TT-VPCP ngày 05 tháng 9 năm 2025 của Văn phòng Chính phủ)"
+      },
+      {
+        "anchor": "appendix-index-m1",
+        "label": "appendix-index — appendix-index-m1",
+        "text": "Mẫu số 01\tHình thức Công báo điện tử nước Cộng hòa xã hội chủ nghĩa Việt Nam"
+      },
+      {
+        "anchor": "appendix-index-m2",
+        "label": "appendix-index — appendix-index-m2",
+        "text": "Mẫu số 02\tHình thức Công báo điện tử cấp tỉnh"
+      },
+      {
+        "anchor": "appendix-index-m3",
+        "label": "appendix-index — appendix-index-m3",
+        "text": "Mẫu số 03\tPhần tiêu đề (header) từ trang thứ 02 ấn phẩm Công báo điện tử nước Cộng hòa xã hội chủ nghĩa Việt Nam"
+      },
+      {
+        "anchor": "appendix-index-m4",
+        "label": "appendix-index — appendix-index-m4",
+        "text": "Mẫu số 04\tPhần tiêu đề (header) từ trang thứ 02 ấn phẩm Công báo điện tử cấp tỉnh"
+      },
+      {
+        "anchor": "appendix-index-m5",
+        "label": "appendix-index — appendix-index-m5",
+        "text": "Mẫu số 05\tCông văn đính chính của cơ quan xuất bản Công báo điện tử"
+      },
+      {
+        "anchor": "m01-title",
+        "label": "m01 — m01-title",
+        "text": "Mẫu số 01: Hình thức Công báo điện tử nước Cộng hòa xã hội chủ nghĩa Việt Nam"
+      },
+      {
+        "anchor": "m01-header",
+        "label": "m01 — m01-header",
+        "text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập – Tự do – Hạnh phúc\nCÔNG BÁO\nSố …\nNgày… tháng… năm…"
+      },
+      {
+        "anchor": "m01-contents",
+        "label": "m01 — m01-contents",
+        "text": "MỤC LỤC"
+      },
+      {
+        "anchor": "m01-legal",
+        "label": "m01 — m01-legal",
+        "text": "VĂN BẢN QUY PHẠM PHÁP LUẬT\nCƠ QUAN BAN HÀNH VĂN BẢN\nTrang\n…(1)…\tTên loại, số, ký hiệu, trích yếu nội dung văn bản\t…"
+      },
+      {
+        "anchor": "m01-other",
+        "label": "m01 — m01-other",
+        "text": "VĂN BẢN KHÁC\nCƠ QUAN BAN HÀNH VĂN BẢN\n…(1)…\tTên loại, số, ký hiệu, trích yếu nội dung văn bản\t…"
+      },
+      {
+        "anchor": "m01-treaty",
+        "label": "m01 — m01-treaty",
+        "text": "ĐIỀU ƯỚC QUỐC TẾ\n…(1)…\tTên loại, số, ký hiệu, trích yếu nội dung văn bản\t…"
+      },
+      {
+        "anchor": "m01-footer",
+        "label": "m01 — m01-footer",
+        "text": "TÊN CƠ QUAN CÔNG BÁO XUẤT BẢN\nĐịa chỉ: …;\nĐiện thoại: …;\nEmail: …;"
+      },
+      {
+        "anchor": "m01-note1",
+        "label": "m01 — m01-note1",
+        "text": "Ghi chú:\n(1) Ngày tháng năm ban hành văn bản."
+      },
+      {
+        "anchor": "m02-title",
+        "label": "m02 — m02-title",
+        "text": "Mẫu số 02: Hình thức Công báo điện tử cấp tỉnh"
+      },
+      {
+        "anchor": "m02-header",
+        "label": "m02 — m02-header",
+        "text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập – Tự do – Hạnh phúc\nCÔNG BÁO\nTỉnh (thành phố)…\nSố …\nNgày… tháng… năm…"
+      },
+      {
+        "anchor": "m02-contents",
+        "label": "m02 — m02-contents",
+        "text": "MỤC LỤC"
+      },
+      {
+        "anchor": "m02-legal",
+        "label": "m02 — m02-legal",
+        "text": "VĂN BẢN QUY PHẠM PHÁP LUẬT\nCƠ QUAN BAN HÀNH VĂN BẢN\nTrang\n…(1)…\tTên loại, số, ký hiệu, trích yếu nội dung văn bản\t…"
+      },
+      {
+        "anchor": "m02-other",
+        "label": "m02 — m02-other",
+        "text": "VĂN BẢN KHÁC\nCƠ QUAN BAN HÀNH VĂN BẢN\n…(1)…\tTên loại, số, ký hiệu, trích yếu nội dung văn bản\t…"
+      },
+      {
+        "anchor": "m02-footer",
+        "label": "m02 — m02-footer",
+        "text": "TÊN CƠ QUAN CÔNG BÁO XUẤT BẢN\nĐịa chỉ: …;\nĐiện thoại: …;\nEmail: …;"
+      },
+      {
+        "anchor": "m02-note1",
+        "label": "m02 — m02-note1",
+        "text": "Ghi chú:\n(1) Ngày tháng năm ban hành văn bản."
+      },
+      {
+        "anchor": "m03-title",
+        "label": "m03 — m03-title",
+        "text": "Mẫu số 03. Phần tiêu đề (header) từ trang thứ 02 ấn phẩm Công báo điện tử nước Cộng hòa xã hội chủ nghĩa Việt Nam"
+      },
+      {
+        "anchor": "m03-header",
+        "label": "m03 — m03-header",
+        "text": "Trang\nCÔNG BÁO/Số …/Ngày…\t…"
+      },
+      {
+        "anchor": "m04-title",
+        "label": "m04 — m04-title",
+        "text": "Mẫu số 04. Phần tiêu đề (header) từ trang thứ 02 ấn phẩm Công báo điện tử cấp tỉnh"
+      },
+      {
+        "anchor": "m04-header",
+        "label": "m04 — m04-header",
+        "text": "Trang\nCÔNG BÁO (tên tỉnh, thành phố) /Số …/Ngày…\t…"
+      },
+      {
+        "anchor": "m05-title",
+        "label": "m05 — m05-title",
+        "text": "Mẫu số 05: Công văn đính chính của cơ quan xuất bản Công báo điện tử"
+      },
+      {
+        "anchor": "m05-header",
+        "label": "m05 — m05-header",
+        "text": "CƠ QUAN…(1)\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nSố:… / …(2)\n…(3)…, ngày… tháng… năm…\nV/v đính chính Công báo"
+      },
+      {
+        "anchor": "m05-body",
+        "label": "m05 — m05-body",
+        "text": "Văn phòng Chính phủ/Văn phòng Ủy ban nhân dân tỉnh/thành phố… xin đính chính tại trang… dòng thứ … Công báo điện tử số… ngày… tháng… năm… đăng …(4)…, nay xin sửa lại là:\n“…”./."
+      },
+      {
+        "anchor": "m05-recipients",
+        "label": "m05 — m05-recipients",
+        "text": "Nơi nhận:\n- Cơ quan gửi văn bản đăng Công báo;\n- …(5);\n- Công báo;\n- Lưu: VT, …(6)."
+      },
+      {
+        "anchor": "m05-signature-prompt",
+        "label": "m05 — m05-signature-prompt",
+        "text": "CHỨC VỤ CỦA NGƯỜI KÝ…(7)\n(Chữ ký, dấu)\nHọ và tên"
+      },
+      {
+        "anchor": "m05-notes",
+        "label": "m05 — m05-notes",
+        "text": "Ghi chú:\n(1) Tên cơ quan xuất bản Công báo.\n(2) Số, ký hiệu.\n(3) Địa danh ban hành văn bản.\n(4) Nội dung đăng sai.\n(5) Các đơn vị liên quan.\n(6) Chữ viết tắt tên đơn vị soạn thảo văn bản và tên người soạn thảo văn bản.\n(7) Việc đề ký theo quy định."
+      }
+    ],
+    "stated_effective_on": "2025-09-05",
+    "title": "Hướng dẫn thực hiện quy định về Công báo điện tử"
+  },
+  "source_proof": {
+    "acquisition_method": "manual-individual-official-text",
+    "attribution": "Nguồn: Cục Thông tin và Truyền thông Chính phủ (www.chinhphu.vn)",
+    "attribution_terms_url": "https://vanban.chinhphu.vn/?classid=1&docid=215203&orggroupid=2&pageid=27160",
+    "pdf_sha256": "174a21aae77ab52a3b5aa6de5c7c95b45b81c956e104187c0775a381e60aa4b0",
+    "portal_url": "https://vanban.chinhphu.vn/?classid=1&docid=215203&orggroupid=2&pageid=27160",
+    "reuse_basis_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/160-vbhn-vpqh.signed.pdf#page=14",
+    "reviewed_on": "2026-12-30",
+    "signed_pdf_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/02-vpcp.signed.pdf"
+  },
+  "source_locations": {
+    "appendix-index-m1": {
+      "form": "appendix-index",
+      "pdf_pages": [
+        8
+      ]
+    },
+    "appendix-index-m2": {
+      "form": "appendix-index",
+      "pdf_pages": [
+        8
+      ]
+    },
+    "appendix-index-m3": {
+      "form": "appendix-index",
+      "pdf_pages": [
+        8
+      ]
+    },
+    "appendix-index-m4": {
+      "form": "appendix-index",
+      "pdf_pages": [
+        8
+      ]
+    },
+    "appendix-index-m5": {
+      "form": "appendix-index",
+      "pdf_pages": [
+        8
+      ]
+    },
+    "appendix-title": {
+      "form": "appendix-index",
+      "pdf_pages": [
+        8
+      ]
+    },
+    "d1": {
+      "clause_anchors": [
+        {
+          "label": "1.",
+          "scope_id": "d1-k1"
+        },
+        {
+          "label": "2.",
+          "scope_id": "d1-k2"
+        }
+      ],
+      "pdf_pages": [
+        1
+      ]
+    },
+    "d2": {
+      "clause_anchors": [
+        {
+          "label": "1.",
+          "scope_id": "d2-k1"
+        },
+        {
+          "label": "2.",
+          "scope_id": "d2-k2"
+        },
+        {
+          "label": "3.",
+          "scope_id": "d2-k3"
+        }
+      ],
+      "pdf_pages": [
+        1,
+        2
+      ]
+    },
+    "d3": {
+      "clause_anchors": [
+        {
+          "label": "1.",
+          "scope_id": "d3-k1"
+        },
+        {
+          "label": "2.",
+          "scope_id": "d3-k2"
+        },
+        {
+          "label": "3.",
+          "scope_id": "d3-k3"
+        },
+        {
+          "label": "4.",
+          "scope_id": "d3-k4"
+        }
+      ],
+      "pdf_pages": [
+        2,
+        3,
+        4
+      ]
+    },
+    "d4": {
+      "clause_anchors": [
+        {
+          "label": "1.",
+          "scope_id": "d4-k1"
+        },
+        {
+          "label": "2.",
+          "scope_id": "d4-k2"
+        },
+        {
+          "label": "3.",
+          "scope_id": "d4-k3"
+        }
+      ],
+      "pdf_pages": [
+        4,
+        5
+      ]
+    },
+    "d5": {
+      "clause_anchors": [
+        {
+          "label": "1.",
+          "scope_id": "d5-k1"
+        },
+        {
+          "label": "2.",
+          "scope_id": "d5-k2"
+        },
+        {
+          "label": "3.",
+          "scope_id": "d5-k3"
+        }
+      ],
+      "pdf_pages": [
+        5
+      ]
+    },
+    "d6": {
+      "clause_anchors": [
+        {
+          "label": "1.",
+          "scope_id": "d6-k1"
+        },
+        {
+          "label": "2.",
+          "scope_id": "d6-k2"
+        }
+      ],
+      "pdf_pages": [
+        6
+      ]
+    },
+    "d7": {
+      "clause_anchors": [
+        {
+          "label": "1.",
+          "scope_id": "d7-k1"
+        },
+        {
+          "label": "2.",
+          "scope_id": "d7-k2"
+        }
+      ],
+      "pdf_pages": [
+        6
+      ]
+    },
+    "d8": {
+      "clause_anchors": [
+        {
+          "label": "1.",
+          "scope_id": "d8-k1"
+        },
+        {
+          "label": "2.",
+          "scope_id": "d8-k2"
+        },
+        {
+          "label": "3.",
+          "scope_id": "d8-k3"
+        },
+        {
+          "label": "4.",
+          "scope_id": "d8-k4"
+        }
+      ],
+      "pdf_pages": [
+        6,
+        7
+      ]
+    },
+    "d9": {
+      "clause_anchors": [
+        {
+          "label": "1.",
+          "scope_id": "d9-k1"
+        },
+        {
+          "label": "2.",
+          "scope_id": "d9-k2"
+        },
+        {
+          "label": "3.",
+          "scope_id": "d9-k3"
+        }
+      ],
+      "pdf_pages": [
+        7
+      ]
+    },
+    "m01-contents": {
+      "form": "m01",
+      "pdf_pages": [
+        9
+      ]
+    },
+    "m01-footer": {
+      "form": "m01",
+      "pdf_pages": [
+        9
+      ]
+    },
+    "m01-header": {
+      "form": "m01",
+      "pdf_pages": [
+        9
+      ]
+    },
+    "m01-legal": {
+      "form": "m01",
+      "pdf_pages": [
+        9
+      ]
+    },
+    "m01-note1": {
+      "form": "m01",
+      "pdf_pages": [
+        9
+      ]
+    },
+    "m01-other": {
+      "form": "m01",
+      "pdf_pages": [
+        9
+      ]
+    },
+    "m01-title": {
+      "form": "m01",
+      "pdf_pages": [
+        9
+      ]
+    },
+    "m01-treaty": {
+      "form": "m01",
+      "pdf_pages": [
+        9
+      ]
+    },
+    "m02-contents": {
+      "form": "m02",
+      "pdf_pages": [
+        10
+      ]
+    },
+    "m02-footer": {
+      "form": "m02",
+      "pdf_pages": [
+        10
+      ]
+    },
+    "m02-header": {
+      "form": "m02",
+      "pdf_pages": [
+        10
+      ]
+    },
+    "m02-legal": {
+      "form": "m02",
+      "pdf_pages": [
+        10
+      ]
+    },
+    "m02-note1": {
+      "form": "m02",
+      "pdf_pages": [
+        10
+      ]
+    },
+    "m02-other": {
+      "form": "m02",
+      "pdf_pages": [
+        10
+      ]
+    },
+    "m02-title": {
+      "form": "m02",
+      "pdf_pages": [
+        10
+      ]
+    },
+    "m03-header": {
+      "form": "m03",
+      "pdf_pages": [
+        11
+      ]
+    },
+    "m03-title": {
+      "form": "m03",
+      "pdf_pages": [
+        11
+      ]
+    },
+    "m04-header": {
+      "form": "m04",
+      "pdf_pages": [
+        12
+      ]
+    },
+    "m04-title": {
+      "form": "m04",
+      "pdf_pages": [
+        12
+      ]
+    },
+    "m05-body": {
+      "form": "m05",
+      "pdf_pages": [
+        13
+      ]
+    },
+    "m05-header": {
+      "form": "m05",
+      "pdf_pages": [
+        13
+      ]
+    },
+    "m05-notes": {
+      "form": "m05",
+      "pdf_pages": [
+        13
+      ]
+    },
+    "m05-recipients": {
+      "form": "m05",
+      "pdf_pages": [
+        13
+      ]
+    },
+    "m05-signature-prompt": {
+      "form": "m05",
+      "pdf_pages": [
+        13
+      ]
+    },
+    "m05-title": {
+      "form": "m05",
+      "pdf_pages": [
+        13
+      ]
+    },
+    "preamble": {
+      "pdf_pages": [
+        1
+      ]
+    }
+  },
+  "current_legal_status": "unknown",
+  "coverage_note": "Bản văn bản pháp luật dạng chữ chuẩn hóa: phần căn cứ, 9 điều và mục lục phụ lục cùng 5 biểu mẫu (41 mục; trang PDF 1–13). Không tái tạo quốc huy, dấu, chữ ký, bố cục bản quét hay bản sao ấn phẩm Công báo; không phải bản sao nguyên văn từng ký tự. Phần tiêu đề/ngày ở trang PDF 8 bị dấu đóng chồng, còn ký tự chưa xác minh chắc chắn. Đối chiếu bản PDF chính thức tại source_proof.signed_pdf_url khi cần.",
+  "normalization_caveats": [
+    "National heading accent placement normalized to CỘNG HÒA; visual scan may print CỘNG HOÀ",
+    "Appendix title/date partially overlapped by seal; discernible context but exact obscured characters not independently certain",
+    "Dotted placeholder runs normalized to ellipsis, table cells tabs, layout/line breaks linearized; no graphical seal/signature or publication facsimile"
+  ],
+  "metadata_conflict": "Signed PDF and official portal 05/09/2025; cached Gazette detail anomalously displays 31/03/2017. Use signed content and portal for issuance/stated effective under Art9(1); do not infer present status.",
+  "signature_note": "PDF signature content integrity valid per pdfsig; signer text Trần Văn Sơn; issuer unknown, certificate chain trust not verified.",
+  "audience_tags": [
+    {
+      "audience": "public-administration",
+      "anchor": "d1",
+      "exact_quote": "cơ quan được giao quản lý, xuất bản Công báo điện tử",
+      "rationale": "Điều 1 xác định đối tượng áp dụng là các cơ quan quản lý, xuất bản Công báo điện tử; đây là phân loại chủ đề phục vụ tra cứu hành chính công, không phải ý kiến pháp lý hay kết luận về hiệu lực hiện tại."
+    }
+  ],
+  "source_review": "plain-normalized-text-reviewed-2026-12-30"
+}

@@ -1,0 +1,203 @@
+// VietLawOpen Workers AI quota. One named SQLite-backed DO for the whole project.
+// Account-level attestation is necessarily shared-usage evidence, not an atomic
+// reservation for other Workers; provider-enforced Free plan remains mandatory.
+const MODEL = "@cf/aisingapore/gemma-sea-lion-v4-27b-it";
+const PROJECT_CAP = 1000;
+const ACCOUNT_STOP = 9000; // leave >=1000 shared Free neurons as safety headroom
+const COST = 160; // fixed conservative upper bound for separately enforced request limits
+const PROOF_MAX_AGE_MS = 5 * 60 * 1000;
+const HASH = /^[0-9a-f]{64}$/;
+const OUTCOMES = new Set(["success", "authorization", "rate", "quota", "uncertain"]);
+const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
+const response = (status, body) => Response.json(body, { status, headers: {"cache-control": "no-store"} });
+const deny = (status, reason) => response(status, { error: reason });
+
+function exact(o, keys) {
+  return o !== null && typeof o === "object" && !Array.isArray(o)
+    && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
+}
+function parseUtc(s) {
+  if (typeof s !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(s)) return NaN;
+  const ms = Date.parse(s);
+  if (!Number.isFinite(ms)) return NaN;
+  const iso = s.includes(".") ? s : s.replace("Z", ".000Z");
+  return new Date(ms).toISOString() === iso ? ms : NaN;
+}
+function validatedProof(o, now) {
+  if (!exact(o, ["day", "checked_at", "plan", "model", "consumed_neurons",
+    "account_plan_verified_free", "model_available"])) return null;
+  const stamp = parseUtc(o.checked_at);
+  if (!Number.isFinite(stamp) || stamp > now || now - stamp > PROOF_MAX_AGE_MS
+    || o.day !== dayOf(now) || dayOf(stamp) !== o.day
+    || o.plan !== "free" || o.model !== MODEL
+    || o.account_plan_verified_free !== true || o.model_available !== true
+    || !Number.isSafeInteger(o.consumed_neurons) || o.consumed_neurons < 0
+    || o.consumed_neurons > 10000) return null;
+  return { day: o.day, stamp, consumed: o.consumed_neurons };
+}
+async function jsonBody(request) {
+  const length = request.headers.get("content-length");
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > 4096)) throw new Error("body");
+  const reader = request.body?.getReader();
+  if (!reader) throw new Error("body");
+  let size = 0;
+  const chunks = [];
+  try {
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 4096) { await reader.cancel(); throw new Error("body"); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const data = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { data.set(chunk,offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(data));
+}
+function proofTokenMatches(request, secret) {
+  if (typeof secret !== "string" || secret.length < 32 || secret.length > 256) return false;
+  const supplied = request.headers.get("authorization");
+  const expected = "Bearer " + secret;
+  if (supplied === null || supplied.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; ++i) diff |= supplied.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+export class Quota {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.sql = ctx.storage.sql;
+    ctx.blockConcurrencyWhile(async () => {
+      ctx.storage.transactionSync(() => {
+        this.sql.exec("CREATE TABLE IF NOT EXISTS project_lock(id INTEGER PRIMARY KEY CHECK(id=1), auth_block INTEGER NOT NULL CHECK(auth_block IN (0,1)))");
+        this.sql.exec("INSERT OR IGNORE INTO project_lock(id,auth_block) VALUES(1,0)");
+        this.sql.exec(`CREATE TABLE IF NOT EXISTS day_budget (
+          day TEXT PRIMARY KEY, reserved INTEGER NOT NULL DEFAULT 0,
+          proof_ms INTEGER NOT NULL DEFAULT -1, consumed_highwater INTEGER NOT NULL DEFAULT 0,
+          blocked INTEGER NOT NULL DEFAULT 0,
+          CHECK(reserved BETWEEN 0 AND 1000),
+          CHECK(consumed_highwater BETWEEN 0 AND 10000),
+          CHECK(blocked IN (0,1))
+        )`);
+        this.sql.exec(`CREATE TABLE IF NOT EXISTS reservation (
+          id TEXT PRIMARY KEY, day TEXT NOT NULL, source_sha256 TEXT NOT NULL,
+          prompt_sha256 TEXT NOT NULL, reserved_ms INTEGER NOT NULL, finished_ms INTEGER,
+          outcome TEXT CHECK(outcome IS NULL OR outcome IN ('success','authorization','rate','quota','uncertain')),
+          UNIQUE(source_sha256,prompt_sha256)
+        )`);
+      });
+    });
+  }
+  ensureDay(day) {
+    this.sql.exec("INSERT OR IGNORE INTO day_budget(day) VALUES (?)", day);
+  }
+  dayRow(day) {
+    return this.sql.exec("SELECT * FROM day_budget WHERE day=?", day).toArray()[0];
+  }
+  setProof(p) {
+    this.ensureDay(p.day);
+    // A delayed or lower usage reading must never reduce the day's highwater.
+    this.sql.exec("UPDATE day_budget SET proof_ms=MAX(proof_ms,?), consumed_highwater=MAX(consumed_highwater,?) WHERE day=?",
+      p.stamp,p.consumed,p.day);
+  }
+  envProof(now) {
+    // A trusted operator updates a Worker secret or calls the private proof endpoint.
+    // Never trust usage evidence from a public request.
+    const raw=this.env.ACCOUNT_FREE_PROOF_JSON;
+    if (typeof raw !== "string" || raw.length>4096) return null;
+    try { return validatedProof(JSON.parse(raw),now); } catch { return null; }
+  }
+  reserve(o, now) {
+    if (!exact(o,["source_sha256","prompt_sha256","dispatch_id"])
+      || ![o.source_sha256,o.prompt_sha256,o.dispatch_id].every(s=>typeof s==="string" && HASH.test(s))) {
+      return deny(400,"invalid reservation");
+    }
+    const day=dayOf(now);
+    return this.ctx.storage.transactionSync(() => {
+      // Fail-closed if no fresh proof or valid operator attestation.
+      if(this.sql.exec("SELECT auth_block FROM project_lock WHERE id=1").toArray()[0]?.auth_block!==0) return deny(429,"authorization blocked; operator review required");
+      const p=this.envProof(now);
+      if (p) this.setProof(p);
+      else if (this.env.ACCOUNT_FREE_PROOF_JSON !== undefined) return deny(503,"configured proof invalid or stale");
+      const duplicate=this.sql.exec("SELECT id FROM reservation WHERE id=? OR (source_sha256=? AND prompt_sha256=?) LIMIT 1",
+        o.dispatch_id,o.source_sha256,o.prompt_sha256).toArray();
+      if (duplicate.length) return deny(409,"already reserved; never dispatch again");
+      const budget=this.dayRow(day);
+      if (!budget || budget.proof_ms < 0 || now-budget.proof_ms>PROOF_MAX_AGE_MS || budget.proof_ms>now) {
+        return deny(503,"fresh verified Free usage proof unavailable");
+      }
+      if (budget.blocked) return deny(429,"day blocked by previous provider outcome");
+      // Carry unresolved prior-day reservations conservatively. Never refund or
+      // let a restart/UTC rollover unlock an in-flight dispatch.
+      const carry=this.sql.exec("SELECT COUNT(*) AS n FROM reservation WHERE day < ? AND (finished_ms IS NULL OR finished_ms >= ?)",
+        day,Date.parse(day+"T00:00:00Z")).toArray()[0].n * COST;
+      if (budget.reserved + carry + COST > PROJECT_CAP
+        || budget.consumed_highwater + budget.reserved + carry + COST > ACCOUNT_STOP) {
+        return deny(429,"project or shared guardrail reached");
+      }
+      // Avoid midnight boundary by not starting in final 2 minutes UTC; caller
+      // also uses a bounded deadline. Finish metadata must still be recorded.
+      if (Date.parse(day+"T00:00:00Z")+86400000-now <= 120000) {
+        return deny(429,"UTC rollover guard");
+      }
+      this.sql.exec("UPDATE day_budget SET reserved=reserved+? WHERE day=?",COST,day);
+      this.sql.exec("INSERT INTO reservation(id,day,source_sha256,prompt_sha256,reserved_ms) VALUES(?,?,?,?,?)",
+        o.dispatch_id,day,o.source_sha256,o.prompt_sha256,now);
+      return response(200,{reservation_id:o.dispatch_id});
+    });
+  }
+  finish(o, now) {
+    if (!exact(o,["reservation_id","outcome"]) || typeof o.reservation_id!=="string"
+      || !HASH.test(o.reservation_id) || !OUTCOMES.has(o.outcome)) return deny(400,"invalid outcome");
+    return this.ctx.storage.transactionSync(() => {
+      const r=this.sql.exec("SELECT day,outcome FROM reservation WHERE id=?",o.reservation_id).toArray()[0];
+      if (!r) return deny(404,"unknown reservation");
+      if (r.outcome!==null) return r.outcome===o.outcome?response(200,{finished:true}):deny(409,"outcome already recorded");
+      this.sql.exec("UPDATE reservation SET outcome=?,finished_ms=? WHERE id=?",o.outcome,now,o.reservation_id);
+      // No refund, even if no response was received. Hard-stop on any provider failure
+      // until the next UTC day (which must have a new proof); no automatic retry.
+      if (o.outcome==="authorization") this.sql.exec("UPDATE project_lock SET auth_block=1 WHERE id=1");
+      if (o.outcome!=="success") {
+        this.sql.exec("UPDATE day_budget SET blocked=1 WHERE day=?",r.day);
+        const today=dayOf(now);
+        if (today!==r.day) {
+          this.ensureDay(today);
+          this.sql.exec("UPDATE day_budget SET blocked=1 WHERE day=?",today);
+        }
+      }
+      return response(200,{finished:true});
+    });
+  }
+  async fetch(request) {
+    const url=new URL(request.url);
+    if (url.origin!=="https://quota.internal" || url.search || request.method!=="POST") return deny(404,"not found");
+    if (!["/reserve","/finish","/proof"].includes(url.pathname)) return deny(404,"not found");
+    if (url.pathname==="/proof" && (this.env.ADMIN_BEARER_SECRET === this.env.INTERNAL_BEARER_SECRET || !proofTokenMatches(request,this.env.ADMIN_BEARER_SECRET))) return deny(403,"proof update not authorized");
+    let o;
+    try {o=await jsonBody(request);} catch {return deny(400,"invalid body");}
+    const now=Date.now();
+    try {
+      if (url.pathname==="/reserve") return this.reserve(o,now);
+      if (url.pathname==="/finish") return this.finish(o,now);
+      const p=validatedProof(o,now);
+      if (!p) {
+        // An authenticated operator reporting an unusable plan/model or stale evidence
+        // revokes current-day admission until a new valid proof is provided.
+        this.ctx.storage.transactionSync(()=>{
+          const day=dayOf(now); this.ensureDay(day);
+          this.sql.exec("UPDATE day_budget SET proof_ms=-1 WHERE day=?",day);
+        });
+        return deny(400,"invalid or stale proof");
+      }
+      this.ctx.storage.transactionSync(()=>this.setProof(p));
+      return response(200,{accepted:true});
+    } catch {
+      // No network dispatch permitted if SQLite/DO transaction is unavailable.
+      return deny(503,"quota storage unavailable");
+    }
+  }
+}

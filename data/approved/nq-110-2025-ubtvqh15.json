@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "document": {
+    "doc_key": "chinhphu:215927",
+    "issued_on": "2025-10-17",
+    "issuer": "Ủy ban Thường vụ Quốc hội",
+    "number": "110/2025/UBTVQH15",
+    "stated_effective_on": "2026-01-01",
+    "title": "Về điều chỉnh mức giảm trừ gia cảnh của thuế thu nhập cá nhân",
+    "sections": [
+      {
+        "anchor": "preamble",
+        "label": "Phần căn cứ và mở đầu",
+        "text": "ỦY BAN THƯỜNG VỤ QUỐC HỘI\nNghị quyết số: 110/2025/UBTVQH15\n\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n\nNGHỊ QUYẾT\nVề điều chỉnh mức giảm trừ gia cảnh của thuế thu nhập cá nhân\n\nỦY BAN THƯỜNG VỤ QUỐC HỘI\n\nCăn cứ Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam đã được sửa đổi, bổ sung một số điều theo Nghị quyết số 203/2025/QH15;\nCăn cứ Luật Tổ chức Quốc hội số 57/2014/QH13 đã được sửa đổi, bổ sung một số điều theo Luật số 65/2020/QH14 và Luật số 62/2025/QH15;\nCăn cứ Luật Thuế thu nhập cá nhân số 04/2007/QH12 đã được sửa đổi, bổ sung một số điều theo Luật số 26/2012/QH13, Luật số 71/2014/QH13, Luật số 31/2024/QH15, Luật số 48/2024/QH15, Luật số 56/2024/QH15, Luật số 71/2025/QH15 và Luật số 93/2025/QH15;\n\nQUYẾT NGHỊ:"
+      },
+      {
+        "anchor": "d1",
+        "label": "Điều 1. Mức giảm trừ gia cảnh của thuế thu nhập cá nhân",
+        "text": "Điều chỉnh mức giảm trừ gia cảnh quy định tại khoản 1 Điều 19 của Luật Thuế thu nhập cá nhân như sau:\na) Mức giảm trừ đối với đối tượng nộp thuế là 15,5 triệu đồng/tháng (186 triệu đồng/năm);\nb) Mức giảm trừ đối với mỗi người phụ thuộc là 6,2 triệu đồng/tháng."
+      },
+      {
+        "anchor": "d2",
+        "label": "Điều 2. Hiệu lực thi hành",
+        "text": "1. Nghị quyết này có hiệu lực thi hành từ ngày 01 tháng 01 năm 2026 và áp dụng từ kỳ tính thuế năm 2026.\n2. Nghị quyết số 954/2020/UBTVQH14 ngày 02 tháng 6 năm 2020 của Ủy ban Thường vụ Quốc hội về điều chỉnh mức giảm trừ gia cảnh của thuế thu nhập cá nhân hết hiệu lực kể từ ngày Nghị quyết này có hiệu lực thi hành."
+      },
+      {
+        "anchor": "signature",
+        "label": "Thông qua và người ký",
+        "text": "Nghị quyết này được Ủy ban Thường vụ Quốc hội nước Cộng hòa xã hội chủ nghĩa Việt Nam khóa XV, Phiên họp thứ 50 thông qua ngày 17 tháng 10 năm 2025.\n\nTM. ỦY BAN THƯỜNG VỤ QUỐC HỘI\nCHỦ TỊCH\nTrần Thanh Mẫn"
+      }
+    ]
+  },
+  "source_proof": {
+    "acquisition_method": "manual-individual-official-text",
+    "attribution": "Nguồn: Cục Thông tin và Truyền thông Chính phủ (www.chinhphu.vn)",
+    "attribution_terms_url": "https://vanban.chinhphu.vn/?docid=215927&pageid=27160",
+    "portal_url": "https://vanban.chinhphu.vn/?docid=215927&pageid=27160",
+    "pdf_sha256": "a3be08b853f05ce12a0a89ea392ae362b1f71184bb8cd22b05a345b67a6fe44a",
+    "reuse_basis_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/160-vbhn-vpqh.signed.pdf#page=14",
+    "reviewed_on": "2026-12-30",
+    "signed_pdf_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/11/nq110cuaubtvqh.pdf"
+  },
+  "source_locations": {
+    "preamble": {
+      "pdf_pages": [
+        1
+      ]
+    },
+    "d1": {
+      "pdf_pages": [
+        1
+      ],
+      "clause_anchors": [
+        {
+          "label": "a)",
+          "scope_id": "d1-da"
+        },
+        {
+          "label": "b)",
+          "scope_id": "d1-db"
+        }
+      ]
+    },
+    "d2": {
+      "pdf_pages": [
+        1
+      ],
+      "clause_anchors": [
+        {
+          "label": "1.",
+          "scope_id": "d2-k1"
+        },
+        {
+          "label": "2.",
+          "scope_id": "d2-k2"
+        }
+      ]
+    },
+    "signature": {
+      "pdf_pages": [
+        1
+      ]
+    }
+  },
+  "current_legal_status": "unknown",
+  "coverage_note": "Bản văn bản pháp luật dạng chữ chuẩn hóa từ toàn bộ 1 trang PDF, gồm phần mở đầu, 2 điều, thông tin thông qua và người ký. Không có phụ lục hoặc chú thích; không tái tạo dấu, chữ ký, bố cục bản quét. Chưa xác minh hiệu lực tại thời điểm tra cứu.",
+  "normalization_caveats": [
+    "Chuẩn hóa ngắt dòng và các cột đầu trang; loại bỏ hình con dấu, chữ ký, dấu đóng, đường trang trí và vệt quét.",
+    "Không cắt bỏ hoặc thêm bình luận vào nội dung điều; chưa xác minh hiệu lực hiện tại."
+  ],
+  "metadata_conflict": "Ngày thông qua 17/10/2025 và ngày bắt đầu hiệu lực, kỳ tính thuế được ghi trong văn bản. Không phát hiện sai khác giữa nội dung và metadata đã đối chiếu; thời điểm ký số 29/10/2025 không phải ngày thông qua.",
+  "signature_note": "pdfsig xác nhận toàn vẹn chữ ký toàn tệp PDF; chứng thư mang tên ỦY BAN THƯỜNG VỤ QUỐC HỘI, tổ chức phát hành chưa xác minh, chưa xác minh chuỗi tin cậy. Người ký ghi Trần Thanh Mẫn.",
+  "audience_tags": [
+    {
+      "audience": "family",
+      "anchor": "d1",
+      "exact_quote": "mỗi người phụ thuộc",
+      "rationale": "Điểm b Điều 1 nêu mức giảm trừ theo người phụ thuộc, căn cứ phân loại chủ đề cá nhân và gia đình."
+    },
+    {
+      "audience": "accounting-tax",
+      "anchor": "d1",
+      "exact_quote": "Mức giảm trừ đối với đối tượng nộp thuế",
+      "rationale": "Điểm a Điều 1 trực tiếp điều chỉnh mức giảm trừ gia cảnh của thuế thu nhập cá nhân; phân loại chủ đề, không xác định nghĩa vụ thuế."
+    }
+  ],
+  "source_review": "plain-normalized-text-reviewed-2026-12-30"
+}
