@@ -4,6 +4,8 @@
 
 ## Nhận việc
 
+- [ ] Đọc [đánh giá 5 repo và phân công P1](docs/REUSE.md) trước khi làm dữ liệu, tìm kiếm hoặc tích hợp mã ngoài.
+
 - [ ] Xác nhận git remote -v, git branch --show-current, git rev-parse HEAD và git status --short. Không ghi đè việc đang làm của người khác.
 - [ ] Chọn mục chưa hoàn thành sớm nhất đủ điều kiện, ghi phạm vi, tiêu chí đạt và tệp phụ trách vào PR. Mỗi agent dùng nhánh riêng và tránh chỉnh cùng tệp.
 - [ ] Giữ Rust stable làm ngôn ngữ chính. Chỉ dùng mã phụ trợ tối thiểu khi nền tảng bắt buộc. Giải thích mọi dependency mới và kiểm tra giấy phép.
