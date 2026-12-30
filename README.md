@@ -4,7 +4,11 @@ Tra cứu pháp luật Việt Nam miễn phí, không cần tài khoản. Bản 
 
 ## Chạy thử
 
-Cài Rust stable hỗ trợ edition 2024. Từ thư mục gốc chạy `cargo run --release --locked --offline`, sau đó mở `dist/index.html`. Không cần tài khoản cloud. Sửa trang trong `src/index.html`, không sửa đầu ra. Rust đóng gói HTML tĩnh khi build, trình duyệt không tải runtime hay font ngoài.
+Cài Rust stable (tối thiểu 1.88). Trên máy mới, chạy `cargo fetch --locked` một lần để lấy dependency đã ghim từ crates.io; build và test sau đó không cần mạng. Từ thư mục gốc chạy `cargo run --release --locked --offline`, sau đó mở `dist/index.html`. Không cần tài khoản cloud. Sửa trang trong `src/index.html`, không sửa đầu ra. Rust đóng gói HTML tĩnh khi build, trình duyệt không tải runtime hay font ngoài.
+
+## Nhập thử P1 (không lấy văn bản thật)
+
+Chạy `cargo run --locked --offline --example import_synthetic -- tests/fixtures/vbpl/history-v1.jsonl`. Kết quả in ra terminal; không lưu vào trang công khai. Tệp cố ý có 1 dòng sai và 1 dòng đến muộn nên mã thoát là 2. [Checkpoint P1](docs/checkpoints/P1-synthetic.md) ghi phạm vi, kết quả và phần còn lại.
 
 ## Tài liệu
 

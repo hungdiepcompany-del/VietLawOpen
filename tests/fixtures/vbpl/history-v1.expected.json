@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "input": "history-v1.jsonl",
+  "production_allowed": false,
+  "columns": [
+    "line",
+    "doc_key",
+    "effect",
+    "versions_001",
+    "versions_002"
+  ],
+  "expect": [
+    [
+      1,
+      "demo:001",
+      "append",
+      1,
+      0
+    ],
+    [
+      2,
+      "demo:001",
+      "unchanged",
+      1,
+      0
+    ],
+    [
+      3,
+      "demo:001",
+      "unchanged",
+      1,
+      0
+    ],
+    [
+      4,
+      "demo:001",
+      "append",
+      2,
+      0
+    ],
+    [
+      5,
+      "demo:001",
+      "append",
+      3,
+      0
+    ],
+    [
+      6,
+      "demo:002",
+      "append",
+      3,
+      1
+    ],
+    [
+      7,
+      "demo:001",
+      "quarantine_late",
+      3,
+      1
+    ],
+    [
+      8,
+      null,
+      "reject_missing_external_id",
+      3,
+      1
+    ]
+  ],
+  "final": {
+    "accepted_versions": 4,
+    "published_versions": 0,
+    "default_legal_status": "unknown"
+  }
+}

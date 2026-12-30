@@ -17,6 +17,7 @@
 
 - [ ] Chạy từng lệnh sau tại gốc kho. Nếu thiếu công cụ ghi NOT RUN và xem kết quả CI đúng SHA.
 ```sh
+cargo fetch --locked  # một lần trên máy mới; chỉ dependency, không đọc nguồn luật
 cargo fmt --check
 cargo clippy --locked --offline --all-targets -- -D warnings
 cargo test --locked --offline

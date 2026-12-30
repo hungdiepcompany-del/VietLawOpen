@@ -4,7 +4,7 @@
 
 ## Ranh giới thực thi
 
-1. Apps Script kiểm tra nguồn đã duyệt, ghi nhận thay đổi trong vùng riêng. [Vận hành](CLOUD.md) quy định đường chuyển dữ liệu sang bản công bố.
+1. GitHub Actions trên runner chuẩn kho public là lịch chính dự kiến: mỗi giờ chạy một lượt Rust giới hạn để kiểm tra nguồn đã duyệt, phục vụ chuẩn bị bản dữ liệu phát hành và ghi nhận thay đổi trong vùng riêng. Apps Script chỉ là phương án dự phòng chưa bật. [Vận hành](CLOUD.md) quy định đường chuyển dữ liệu sang bản công bố.
 2. Rust stable edition 2024 chạy khi build trên CI. Không cần máy chủ Rust thường trực. Dữ liệu đầu vào cố định theo commit, không gọi mạng trong build. Đầu ra công khai chỉ nằm trong dist.
 3. Firebase Hosting Spark phục vụ HTML, CSS, chỉ mục và trang chi tiết. Trình duyệt đọc bản tĩnh, không truy vấn từng dòng Firestore. Trang nguồn và đường dẫn chi tiết hoạt động khi JavaScript bị tắt.
 4. AI tùy chọn sau P4, chỉ tạo bản nháp. Thiếu AI không chặn tìm kiếm, kiểm chứng hay phát hành.
