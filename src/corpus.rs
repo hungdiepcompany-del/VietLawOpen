@@ -1,4 +1,5 @@
 //! Private on-site document intake. Production publication remains disabled.
+use crate::source_bundle::{SourceBundle, canonical_section_sha256};
 use crate::vbpl::valid_date;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -149,6 +150,7 @@ pub struct CorpusDocument {
     attribution: String,
     version_hash: String,
     proof: Option<OfficialSourceProof>,
+    bundle: Option<SourceBundle>,
 }
 impl CorpusDocument {
     pub fn synthetic(text: DocumentText) -> Result<Self, CorpusError> {
@@ -200,6 +202,47 @@ impl CorpusDocument {
             Some(proof.clone()),
         )
     }
+    /// Offline provenance validation. The loader must supply a separately reviewed
+    /// pinned manifest digest and pin the reviewed record bytes (including metadata).
+    /// Never take either trust decision from a request or the manifest being checked.
+    pub fn official_bundle_intake(
+        text: DocumentText,
+        bundle: &SourceBundle,
+        reviewed_pin: &str,
+        provenance_receipt: &[u8],
+    ) -> Result<Self, CorpusError> {
+        validate(&text)?;
+        bundle
+            .verify_provenance_receipt(reviewed_pin, provenance_receipt)
+            .map_err(|_| CorpusError("bundle review or receipt mismatch"))?;
+        if text.doc_key != bundle.source_doc_key
+            || text.number != bundle.number
+            || text.sections.len() != bundle.anchors.len()
+        {
+            return Err(CorpusError("bundle identity or section count mismatch"));
+        }
+        for (sec, anchor) in text.sections.iter().zip(&bundle.anchors) {
+            if sec.anchor != anchor.anchor
+                || canonical_section_sha256(&sec.label, &sec.text)
+                    .map_err(|_| CorpusError("invalid bundle section"))?
+                    != anchor.section_sha256
+            {
+                return Err(CorpusError("bundle section order or content mismatch"));
+            }
+        }
+        // reviewed_pin equals version_digest(), as checked above. This distinct
+        // domain binds metadata + text to BOTH component proofs and the receipt.
+        let bytes = serde_json::to_vec(&("vietlawopen/corpus-bundle/v1", &text, reviewed_pin))
+            .map_err(|_| CorpusError("serialization"))?;
+        Ok(Self {
+            text,
+            source_url: bundle.portal_url.clone(),
+            attribution: bundle.attribution.clone(),
+            version_hash: sha(&bytes),
+            proof: None,
+            bundle: Some(bundle.clone()),
+        })
+    }
     fn new(
         text: DocumentText,
         source_url: String,
@@ -219,6 +262,7 @@ impl CorpusDocument {
             attribution,
             version_hash: sha(&bytes),
             proof,
+            bundle: None,
         })
     }
     pub fn text(&self) -> &DocumentText {
@@ -236,10 +280,135 @@ impl CorpusDocument {
     pub fn source_proof(&self) -> Option<&OfficialSourceProof> {
         self.proof.as_ref()
     }
+    pub fn source_bundle(&self) -> Option<&SourceBundle> {
+        self.bundle.as_ref()
+    }
+    /// Exact component URL and byte digest for this anchor; unknown anchors
+    /// and synthetic sections have no official source.
+    pub fn section_source(&self, anchor: &str) -> Option<(&str, &str)> {
+        self.section(anchor)?;
+        if let Some(proof) = &self.proof {
+            return Some((&proof.signed_pdf_url, &proof.pdf_sha256));
+        }
+        let bundle = self.bundle.as_ref()?;
+        let item = bundle.anchors.iter().find(|a| a.anchor == anchor)?;
+        let component = bundle
+            .components
+            .iter()
+            .find(|c| c.component == item.component)?;
+        Some((&component.exact_url, &component.pdf_sha256))
+    }
     pub fn requires_source_review(&self) -> bool {
-        self.proof.is_some()
+        self.proof.is_some() || self.bundle.is_some()
     }
     pub fn section(&self, anchor: &str) -> Option<&Section> {
         self.text.sections.iter().find(|s| s.anchor == anchor)
+    }
+}
+
+#[cfg(test)]
+mod bundle_adapter_tests {
+    use super::*;
+    use crate::source_bundle::{AnchorProof, Component, ComponentProof};
+    #[test]
+    fn reviewed_bundle_binds_sections_metadata_receipt_and_both_files() {
+        let sections = ["main", "annex"]
+            .map(|k| Section {
+                anchor: k.into(),
+                label: format!("Test {k}"),
+                text: format!("Synthetic {k}"),
+            })
+            .to_vec();
+        let text = DocumentText {
+            doc_key: "chinhphu:9999".into(),
+            number: "TEST".into(),
+            title: "Fixture".into(),
+            issuer: "Synthetic".into(),
+            issued_on: None,
+            stated_effective_on: None,
+            sections,
+        };
+        let receipt = b"test receipt";
+        let mut bundle = SourceBundle {
+            schema_version: 2,
+            source_doc_key: text.doc_key.clone(),
+            number: text.number.clone(),
+            portal_url: "https://vanban.chinhphu.vn/test".into(),
+            attribution: "TEST".into(),
+            attribution_terms_url: "https://vanban.chinhphu.vn/test-terms".into(),
+            reuse_basis_url: "https://datafiles.chinhphu.vn/cpp/files/vbpq/test-rights.pdf".into(),
+            provenance_receipt_sha256: sha(receipt),
+            components: vec![],
+            anchors: vec![],
+        };
+        for (component, s) in [Component::Main, Component::Annex]
+            .into_iter()
+            .zip(&text.sections)
+        {
+            bundle.components.push(ComponentProof {
+                component,
+                exact_url: format!(
+                    "https://datafiles.chinhphu.vn/cpp/files/vbpq/test-{}.pdf",
+                    s.anchor
+                ),
+                pdf_sha256: sha(s.anchor.as_bytes()),
+                page_count: 1,
+                blank_pages: vec![],
+            });
+            bundle.anchors.push(AnchorProof {
+                anchor: s.anchor.clone(),
+                component,
+                pages: vec![1],
+                section_sha256: canonical_section_sha256(&s.label, &s.text).unwrap(),
+            });
+        }
+        let pin = bundle.version_digest().unwrap();
+        let intake =
+            |d: DocumentText| CorpusDocument::official_bundle_intake(d, &bundle, &pin, receipt);
+        let doc = intake(text.clone()).unwrap();
+        assert!(doc.requires_source_review() && doc.source_proof().is_none());
+        assert_eq!(doc.source_bundle(), Some(&bundle));
+        assert!(doc.section_source("absent").is_none());
+        for (sec, c) in text.sections.iter().zip(&bundle.components) {
+            assert_eq!(
+                doc.section_source(&sec.anchor),
+                Some((c.exact_url.as_str(), c.pdf_sha256.as_str()))
+            );
+        }
+        assert!(
+            CorpusDocument::official_bundle_intake(text.clone(), &bundle, &pin, b"other").is_err()
+        );
+        assert!(
+            CorpusDocument::official_bundle_intake(text.clone(), &bundle, &sha(b"other"), receipt)
+                .is_err()
+        );
+        let mut t = text.clone();
+        t.sections.swap(0, 1);
+        assert!(intake(t).is_err());
+        let mut t = text.clone();
+        t.sections[1].label.push('x');
+        assert!(intake(t).is_err());
+        let mut t = text.clone();
+        t.sections[1].text.push('x');
+        assert!(intake(t).is_err());
+        let mut t = text.clone();
+        t.sections.pop();
+        assert!(intake(t).is_err());
+        let mut t = text.clone();
+        t.number.push('x');
+        assert!(intake(t).is_err());
+        let mut t = text.clone();
+        t.doc_key.push('1');
+        assert!(intake(t).is_err());
+        let mut t = text.clone();
+        t.issuer.push('x');
+        assert_ne!(intake(t).unwrap().version_hash(), doc.version_hash());
+        let mut b = bundle.clone();
+        b.components[1].pdf_sha256 = sha(b"new annex");
+        assert!(CorpusDocument::official_bundle_intake(text.clone(), &b, &pin, receipt).is_err());
+        let updated =
+            CorpusDocument::official_bundle_intake(text, &b, &b.version_digest().unwrap(), receipt)
+                .unwrap();
+        assert_ne!(updated.version_hash(), doc.version_hash());
     }
 }

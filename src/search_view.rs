@@ -63,9 +63,6 @@ pub fn build_client_index(
     let mut routes = BTreeSet::new();
     let mut rows = vec![];
     for (doc, route) in docs {
-        let Some(p) = doc.source_proof() else {
-            return Err(SearchViewError::Admission);
-        };
         if !valid_route(route) {
             return Err(SearchViewError::Admission);
         }
@@ -73,12 +70,38 @@ pub fn build_client_index(
         if !seen.insert(&d.doc_key) || !routes.insert(*route) {
             return Err(SearchViewError::Duplicate);
         }
-        let sections: Vec<_> = d
+        let mut sections: Vec<_> = d
             .sections
             .iter()
             .map(|s| json!({"anchor":s.anchor,"text":s.text,"terms":tokens(&s.text)}))
             .collect();
-        let row = json!({"doc_key":d.doc_key,"version_id":doc.version_hash(),"number":d.number,"title":d.title,"title_terms":tokens(&d.title),"issuer":d.issuer,"issuer_folded":fold(&normal(&d.issuer)),"issued_on":d.issued_on,"route":route,"source_url":doc.source_url(),"source_pdf":p.signed_pdf_url,"pdf_sha256":p.pdf_sha256,"current_status":"unknown","sections":sections});
+        let mut row = json!({"doc_key":d.doc_key,"version_id":doc.version_hash(),"number":d.number,"title":d.title,"title_terms":tokens(&d.title),"issuer":d.issuer,"issuer_folded":fold(&normal(&d.issuer)),"issued_on":d.issued_on,"route":route,"source_url":doc.source_url(),"current_status":"unknown"});
+        if let Some(p) = doc.source_proof() {
+            row["source_pdf"] = json!(p.signed_pdf_url);
+            row["pdf_sha256"] = json!(p.pdf_sha256);
+        } else if let Some(b) = doc.source_bundle() {
+            row["source_components"] = json!(b.components.iter().map(|p|
+                json!({"component":p.component,"source_pdf":p.exact_url,"pdf_sha256":p.pdf_sha256,"page_count":p.page_count})
+            ).collect::<Vec<_>>());
+            if b.anchors.len() != sections.len() {
+                return Err(SearchViewError::Admission);
+            }
+            for ((section, text), proof) in sections.iter_mut().zip(&d.sections).zip(&b.anchors) {
+                if text.anchor != proof.anchor {
+                    return Err(SearchViewError::Admission);
+                }
+                let (url, sha) = doc
+                    .section_source(&text.anchor)
+                    .ok_or(SearchViewError::Admission)?;
+                section["source_component"] = json!(proof.component);
+                section["source_pdf"] = json!(url);
+                section["pdf_sha256"] = json!(sha);
+                section["physical_pages"] = json!(proof.pages);
+            }
+        } else {
+            return Err(SearchViewError::Admission);
+        }
+        row["sections"] = json!(sections);
         rows.push(row);
     }
     let output = json!({"schema_version":1,"release_id":release_id,"rows":rows}).to_string();

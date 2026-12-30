@@ -124,7 +124,36 @@ fn facets(h: &mut String, docs: &[&VerifiedReaderDocument], facet: Audience) {
     h.push_str("</ul></nav>");
 }
 
-fn source_link(h: &mut String, doc: &VerifiedReaderDocument, label: &str) {
+fn component_label(component: crate::source_bundle::Component) -> &'static str {
+    use crate::source_bundle::Component::{Annex, Main};
+    match component {
+        Main => "Văn bản chính",
+        Annex => "Phụ lục",
+    }
+}
+fn source_link(h: &mut String, doc: &VerifiedReaderDocument, anchor: &str, label: &str) {
+    if let Some(bundle) = doc.document.source_bundle() {
+        if let Some(a) = bundle.anchors.iter().find(|a| a.anchor == anchor)
+            && let Some((pdf, _, pages)) = doc.component_pages(anchor)
+            && let Some(page) = pages.first()
+        {
+            let url = format!("{pdf}#page={page}");
+            let numbers = pages
+                .iter()
+                .map(u32::to_string)
+                .collect::<Vec<_>>()
+                .join(", ");
+            write!(
+                h,
+                "<a class=\"source-page\" href=\"{}\">Đối chiếu PDF · {} · Trang {}</a>",
+                esc(&url),
+                component_label(a.component),
+                esc(&numbers)
+            )
+            .unwrap();
+        }
+        return;
+    }
     let Some(proof) = doc.document.source_proof() else {
         return;
     };
@@ -254,6 +283,17 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::co
             esc(&proof.signed_pdf_url)
         )
         .unwrap();
+    } else if let Some(bundle) = doc.document.source_bundle() {
+        for c in &bundle.components {
+            write!(
+                h,
+                "<li><a class=\"primary\" href=\"{}\">Mở PDF · {} ({} trang)</a></li>",
+                esc(&c.exact_url),
+                component_label(c.component),
+                c.page_count
+            )
+            .unwrap();
+        }
     }
     write!(
         &mut h,
@@ -284,7 +324,7 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::co
         )
         .unwrap();
         if let Some(label) = doc.location.get(&section.anchor) {
-            source_link(&mut h, doc, label);
+            source_link(&mut h, doc, &section.anchor, label);
         }
         write!(
             &mut h,
@@ -300,6 +340,24 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::co
             "<dl><dt>Ngày đối chiếu</dt><dd>{}</dd><dt>SHA-256 PDF gốc</dt><dd><code>{}</code></dd><dt>Mã phiên bản bản chữ</dt><dd><code>{}</code></dd></dl>",
             esc(&proof.reviewed_on),
             esc(&proof.pdf_sha256),
+            esc(doc.document.version_hash())
+        )
+        .unwrap();
+    } else if let Some(bundle) = doc.document.source_bundle() {
+        h.push_str("<p>Hai tệp nguồn độc lập; mỗi mục dẫn đúng tệp và số trang vật lý. Không có PDF gộp.</p><dl>");
+        for c in &bundle.components {
+            write!(
+                h,
+                "<dt>SHA-256 PDF · {}</dt><dd><code>{}</code> ({} trang)</dd>",
+                component_label(c.component),
+                esc(&c.pdf_sha256),
+                c.page_count
+            )
+            .unwrap();
+        }
+        write!(
+            h,
+            "<dt>Mã phiên bản bản chữ</dt><dd><code>{}</code></dd></dl>",
             esc(doc.document.version_hash())
         )
         .unwrap();

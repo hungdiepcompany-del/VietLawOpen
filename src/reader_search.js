@@ -24,6 +24,19 @@ const ReaderSearch = (() => {
     const start=m?Math.max(0,[...s.slice(0,m.index)].length-31):0;
     return [...s].slice(start,start+200).join("");
   }
+  function evidence(d,sec){
+    if(!Object.hasOwn(d,"source_components"))return {source_pdf:d.source_pdf,pdf_sha256:d.pdf_sha256};
+    const parts=d.source_components, hex=h=>typeof h==="string"&&/^[a-f0-9]{64}$/.test(h);
+    if(Object.hasOwn(d,"source_pdf")||Object.hasOwn(d,"pdf_sha256")||
+      !Array.isArray(parts)||parts.length!==2||!parts.every((p,i)=>p&&p.component===["main","annex"][i]&&
+      typeof p.source_pdf==="string"&&p.source_pdf.startsWith("https://")&&hex(p.pdf_sha256)&&Number.isSafeInteger(p.page_count)&&p.page_count>0)||
+      parts[0].source_pdf===parts[1].source_pdf||parts[0].pdf_sha256===parts[1].pdf_sha256)throw Error("Nguồn thành phần không hợp lệ.");
+    const p=sec?parts.find(x=>x.component===sec.source_component):parts[0];
+    if(!p||(sec&&(sec.source_pdf!==p.source_pdf||sec.pdf_sha256!==p.pdf_sha256||
+      !Array.isArray(sec.physical_pages)||!sec.physical_pages.length||!sec.physical_pages.every((v,i,a)=>
+        Number.isSafeInteger(v)&&v>=1&&v<=p.page_count&&(i===0||a[i-1]<v)))))throw Error("Nguồn đoạn trích không khớp.");
+    return {source_component:p.component,source_pdf:p.source_pdf,pdf_sha256:p.pdf_sha256,physical_pages:sec?sec.physical_pages:[]};
+  }
   function search(index,filters){
     const raw=filters.q||"", issuer=filters.issuer||"", from=filters.from||"", through=filters.through||"";
     if([...raw].length>200||[...issuer].length>200)throw Error("Từ khóa tối đa 200 ký tự.");
@@ -48,7 +61,7 @@ const ReaderSearch = (() => {
           if(!matched)continue;s=best;
         }
       }
-      hits.push({doc_key:d.doc_key,number:d.number,title:d.title,issuer:d.issuer,issued_on:d.issued_on,current_status:d.current_status,version_id:d.version_id,rank,score:s,anchor:matched?matched.anchor:null,snippet:matched?excerpt(matched.text,folded):d.title,href:d.route+(matched?"#"+matched.anchor:"")});
+      hits.push({...evidence(d,matched),doc_key:d.doc_key,number:d.number,title:d.title,issuer:d.issuer,issued_on:d.issued_on,current_status:d.current_status,version_id:d.version_id,rank,score:s,anchor:matched?matched.anchor:null,snippet:matched?excerpt(matched.text,folded):d.title,href:d.route+(matched?"#"+matched.anchor:"")});
     }
     const cmp=(a,b)=>a<b?-1:a>b?1:0;
     hits.sort((a,b)=>a.rank-b.rank||b.score-a.score||cmp(b.issued_on||"",a.issued_on||"")||cmp(a.doc_key,b.doc_key));
@@ -84,6 +97,7 @@ const ReaderSearch = (() => {
       for(const h of hits.slice(shown,shown+20)){
         const li=append("li","",list);const a=append("a",h.number+" · "+h.title,li);a.href=h.href;
         append("p",h.issuer+" · "+(h.issued_on||"Chưa rõ ngày ban hành")+" · Hiệu lực hiện tại: chưa xác định",li);
+        if(h.source_component)append("p",(h.source_component==="annex"?"Tệp phụ lục":"Tệp văn bản chính")+(h.physical_pages.length?" · Trang PDF "+h.physical_pages.join(", "):""),li);
         if(h.anchor)append("p",h.snippet,li);
       }
       shown=Math.min(shown+20,hits.length);more.hidden=shown>=hits.length;

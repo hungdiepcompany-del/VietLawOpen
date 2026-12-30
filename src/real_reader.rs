@@ -257,6 +257,16 @@ pub struct VerifiedReaderDocument {
     pub(crate) kind: String,
     pub(crate) page_count: u32,
 }
+impl VerifiedReaderDocument {
+    /// Exact component-relative physical pages; never concatenate PDF pages.
+    /// Legacy documents keep their single-file location and source-proof path.
+    pub fn component_pages(&self, anchor: &str) -> Option<(&str, &str, &[u32])> {
+        let bundle = self.document.source_bundle()?;
+        let a = bundle.anchors.iter().find(|a| a.anchor == anchor)?;
+        let (url, sha) = self.document.section_source(anchor)?;
+        Some((url, sha, &a.pages))
+    }
+}
 pub fn sha256(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(64);
     for b in Sha256::digest(bytes) {

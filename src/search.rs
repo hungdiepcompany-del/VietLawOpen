@@ -188,7 +188,7 @@ fn build_index<'a>(
     let mut seen = BTreeSet::new();
     for doc in docs {
         let d = doc.text();
-        if doc.source_proof().is_none()
+        if !doc.requires_source_review()
             || allowed.get(&d.doc_key).map(String::as_str) != Some(doc.version_hash())
         {
             return Err(SearchError::WrongAdmission);
@@ -367,8 +367,21 @@ impl<'a> Index<'a> {
         for (m, _, _, _, id, j) in ranked.iter().skip(start).take(20) {
             let doc = self.rows[*id].doc;
             let d = doc.text();
-            let p = doc.source_proof().expect("admitted");
             let sec = j.map(|j| &d.sections[j]);
+            let (source_pdf, pdf_sha256) = if let Some(s) = sec {
+                doc.section_source(&s.anchor)
+            } else if let Some(p) = doc.source_proof() {
+                Some((p.signed_pdf_url.as_str(), p.pdf_sha256.as_str()))
+            } else {
+                doc.source_bundle()
+                    .and_then(|b| {
+                        b.components
+                            .iter()
+                            .find(|p| p.component == crate::source_bundle::Component::Main)
+                    })
+                    .map(|p| (p.exact_url.as_str(), p.pdf_sha256.as_str()))
+            }
+            .ok_or(SearchError::WrongAdmission)?;
             page.hits.push(Hit {
                 doc_key: &d.doc_key,
                 version_id: doc.version_hash(),
@@ -377,8 +390,8 @@ impl<'a> Index<'a> {
                 issuer: &d.issuer,
                 issued_on: d.issued_on.as_deref(),
                 source_url: doc.source_url(),
-                source_pdf: &p.signed_pdf_url,
-                pdf_sha256: &p.pdf_sha256,
+                source_pdf,
+                pdf_sha256,
                 anchor: sec.map(|s| s.anchor.as_str()),
                 snippet: sec.map_or(d.title.as_str(), |s| text_excerpt(s, &ts)),
                 matched: *m,
@@ -502,5 +515,103 @@ mod tests {
             build_index(APPROVED_DATA_SHA256, [&doc.document], &BTreeMap::new()),
             Err(SearchError::WrongAdmission)
         ));
+    }
+
+    // Local made-up input exercises both search implementations; never a registry entry.
+    #[test]
+    fn bundle_hits_resolve_component_and_physical_pages() {
+        use crate::corpus::{DocumentText, Section};
+        use crate::real_reader::sha256 as sha;
+        use crate::source_bundle::{
+            AnchorProof, Component, ComponentProof, SourceBundle, canonical_section_sha256,
+        };
+        let sections = ["main", "annex"]
+            .map(|k| Section {
+                anchor: k.into(),
+                label: format!("Test {k}"),
+                text: format!("Synthetic {k}"),
+            })
+            .to_vec();
+        let text = DocumentText {
+            doc_key: "chinhphu:9999".into(),
+            number: "01/SYN".into(),
+            title: "Fixture".into(),
+            issuer: "Synthetic".into(),
+            issued_on: None,
+            stated_effective_on: None,
+            sections,
+        };
+        let receipt = b"test receipt";
+        let mut bundle = SourceBundle {
+            schema_version: 2,
+            source_doc_key: text.doc_key.clone(),
+            number: text.number.clone(),
+            portal_url: "https://vanban.chinhphu.vn/test".into(),
+            attribution: "TEST".into(),
+            attribution_terms_url: "https://vanban.chinhphu.vn/test-terms".into(),
+            reuse_basis_url: "https://datafiles.chinhphu.vn/cpp/files/vbpq/test-rights.pdf".into(),
+            provenance_receipt_sha256: sha(receipt),
+            components: vec![],
+            anchors: vec![],
+        };
+        for (component, s) in [Component::Main, Component::Annex]
+            .into_iter()
+            .zip(&text.sections)
+        {
+            bundle.components.push(ComponentProof {
+                component,
+                exact_url: format!(
+                    "https://datafiles.chinhphu.vn/cpp/files/vbpq/test-{}.pdf",
+                    s.anchor
+                ),
+                pdf_sha256: sha(s.anchor.as_bytes()),
+                page_count: 1,
+                blank_pages: vec![],
+            });
+            bundle.anchors.push(AnchorProof {
+                anchor: s.anchor.clone(),
+                component,
+                pages: vec![1],
+                section_sha256: canonical_section_sha256(&s.label, &s.text).unwrap(),
+            });
+        }
+        let pin = bundle.version_digest().unwrap();
+        let intake =
+            |d: DocumentText| CorpusDocument::official_bundle_intake(d, &bundle, &pin, receipt);
+        let doc = intake(text.clone()).unwrap();
+
+        let allowed = BTreeMap::from([(text.doc_key.clone(), doc.version_hash().to_owned())]);
+        assert!(build_index(&pin, [&doc], &BTreeMap::new()).is_err());
+        let index = build_index(&pin, [&doc], &allowed).unwrap();
+        for (q, j, a) in [
+            ("01/SYN", 0, None),
+            ("Fixture", 0, None),
+            ("main", 0, Some("main")),
+            ("annex", 1, Some("annex")),
+        ] {
+            let page = index.search(query(q), None).unwrap();
+            assert_eq!(page.hits.len(), 1);
+            let hit = &page.hits[0];
+            assert_eq!(
+                (hit.anchor, hit.source_pdf, hit.pdf_sha256),
+                (
+                    a,
+                    bundle.components[j].exact_url.as_str(),
+                    bundle.components[j].pdf_sha256.as_str()
+                )
+            );
+        }
+        let json =
+            crate::search_view::build_client_index(&pin, &[(&doc, "/documents/fixture/")]).unwrap();
+        let index: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let row = &index["rows"][0];
+        assert!(row.get("source_pdf").is_none() && row.get("pdf_sha256").is_none());
+        assert_eq!(row["source_components"].as_array().unwrap().len(), 2);
+        assert_eq!(row["sections"][1]["source_component"], "annex");
+        assert_eq!(row["sections"][1]["physical_pages"], serde_json::json!([1]));
+        assert_eq!(
+            row["sections"][1]["pdf_sha256"],
+            bundle.components[1].pdf_sha256
+        );
     }
 }
