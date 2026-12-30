@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "source_gate": "exact_two_individual_bare_normative_records_hue_only",
+  "reviewed_on": "2026-12-30",
+  "jurisdiction": "Thành phố Huế only (original tỉnh Thừa Thiên Huế)",
+  "attribution_footer_exact": "Ghi rõ nguồn 'Cổng thông tin điện tử Thành phố Huế' hoặc 'www.hue.gov.vn' khi phát hành lại thông tin tại website này.",
+  "reuse_basis_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/160-vbhn-vpqh.signed.pdf#page=14",
+  "source_records": [
+    {
+      "key": "huegov:45261",
+      "record_url": "https://hue.gov.vn/Trang-chu/He-thong-van-ban-phap-luat/doc/all/vb/45261",
+      "pdf_url": "https://hue.gov.vn/Portals/0/VBPL/Nam2024/T11/000.00.00.K57-21-2024-NQ-HDND-2024-PL1.pdf",
+      "pdf_sha256": "6135d9556a8e19105fba4c4980903db04aafa1ca2c1fa39246d743a5a59f5ac7",
+      "pdf_bytes": 1207746,
+      "physical_pages": 3,
+      "sections": 8,
+      "approved_record_sha256": "27120fc319c8de7a9c67cc80830e65426b43b46693574e7fa39eff119565e9df",
+      "candidate_sha256": "daba192156b2f942f412155a71a1f8d3eb8ed3f006ae5a2baeb571a9dae637be",
+      "record_html_sha256": "3bdd0fb3dfb5131731d9a325361e0916ded58093f7c8f0f6b46289ac5c97c479",
+      "record_observed_utc": "2026-12-30T09:30:06.925Z",
+      "observed_status_label": "Bị sửa đổi từ ngày 01/09/2026",
+      "source_receipt_sha256": "dd9f5d5516548d9e5fa921742fc20f66486ebed00370764bd990b3c36167c74f",
+      "peer_review_sha256": "44e550bb6d0034d0940b2f32637fa00c84035b79af0d1f68ca54389f16ec1667"
+    },
+    {
+      "key": "huegov:63048",
+      "record_url": "https://hue.gov.vn/Trang-chu/He-thong-van-ban-phap-luat/doc/all/vb/63048",
+      "pdf_url": "https://hue.gov.vn/Portals/0/Uploads/VBPL/Nam2026/Thang8/000.00.00.K57-35-2026-NQ-HDND-2026-PL1.pdf",
+      "pdf_sha256": "79b9eaa42c951200aca89c5d97378b55179018f3e91cde1704186df11bb9ee68",
+      "pdf_bytes": 462903,
+      "physical_pages": 2,
+      "sections": 8,
+      "approved_record_sha256": "da5dff3b1fa2a3d2a45d0320a41198317b060a4a48c72791935d06913974ed18",
+      "candidate_sha256": "9bf27d486c94ae2ac45d71b88f6c707f60179329c478e903429147fdae7599e7",
+      "record_html_sha256": "97f992f8338d74631ded84e0f2c8faa2ffbed238ef585948eb584524b00fd2d2",
+      "record_observed_utc": "2026-12-30T09:30:37.170063077Z",
+      "observed_nominal_field": "Có hiệu lực từ ngày 01/09/2026",
+      "source_receipt_sha256": "44112f0b57cc71cbb826e3adfbb83a506935d9228ee99cef461ebcf93c8f2257",
+      "peer_review_sha256": "6917fcabf95dc08a59c8ad9ce2dfc783bd688d2754c2d03c657279651f94e617"
+    }
+  ],
+  "directional_event": {
+    "source_key": "huegov:63048",
+    "target_key": "huegov:45261",
+    "stated_event_on": "2026-09-01",
+    "source_article_1_quote": "“a) Cơ quan thu lệ phí: Cơ quan có thẩm quyền cấp giấy phép xây dựng theo quy định của pháp luật.”.",
+    "source_article_2_quote": "Thay thế cụm từ “tỉnh Thừa Thiên Huế” thành cụm từ “thành phố Huế” tại tên gọi của Nghị quyết số 21/2024/NQ-HĐND; tên của Điều 1; khoản 1, điểm a khoản 2 Điều 1.",
+    "source_article_3_quote": "Các nội dung tại Nghị quyết số 21/2024/NQ-HĐND ngày 15 tháng 11 năm 2024 của Hội đồng nhân dân tỉnh Thừa Thiên Huế (nay là thành phố Huế) không trái với Nghị quyết này vẫn tiếp tục triển khai thực hiện.\n\nNghị quyết này có hiệu lực từ ngày 01 tháng 9 năm 2026.",
+    "target_scope": "point a clause 4 Article 1 collection authority; locality term substitutions only at title, Article 1 heading, clause 1, point a clause 2 Article 1",
+    "not_whole_repeal": true,
+    "current_status": "unknown",
+    "caveat": "Không quy định mức thu mới; không suy ra mức lệ phí hiện hành hoặc phạm vi ngoài Huế, không xác nhận mọi thay đổi khác."
+  }
+}

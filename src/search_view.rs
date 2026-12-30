@@ -198,7 +198,7 @@ mod tests {
         }
     }
     #[test]
-    fn twelve_source_reference_parity_vectors() {
+    fn fourteen_source_reference_parity_vectors() {
         let docs = crate::real_reader::load_registry().unwrap();
         let refs: Vec<_> = docs
             .iter()
@@ -304,6 +304,22 @@ mod tests {
                 ..Default::default()
             },
             Query {
+                q: "21/2024/NQ-HĐND",
+                ..Default::default()
+            },
+            Query {
+                q: "35/2026/NQ-HĐND",
+                ..Default::default()
+            },
+            Query {
+                q: "le phi cap giay phep xay dung",
+                ..Default::default()
+            },
+            Query {
+                q: "nha o rieng le",
+                ..Default::default()
+            },
+            Query {
                 q: "tai nan lao dong benh nghe nghiep",
                 ..Default::default()
             },
@@ -387,6 +403,24 @@ mod tests {
         assert_eq!(
             family_hit.pdf_sha256,
             "5c8b6404a81129b5f90b9ff2cfb96701a178a81aacb86c12e9126a3a3abc87c1"
+        );
+        let hue = i
+            .search(
+                Query {
+                    q: "35/2026/NQ-HĐND",
+                    ..Default::default()
+                },
+                None,
+            )
+            .unwrap();
+        let hue_hit = hue
+            .hits
+            .iter()
+            .find(|h| h.doc_key == "huegov:63048")
+            .unwrap();
+        assert_eq!(
+            hue_hit.pdf_sha256,
+            "79b9eaa42c951200aca89c5d97378b55179018f3e91cde1704186df11bb9ee68"
         );
         assert_eq!(expected[0]["hits"][0]["doc_key"], "chinhphu:215927");
         assert_eq!(expected[1]["hits"][0]["doc_key"], "chinhphu:211201");

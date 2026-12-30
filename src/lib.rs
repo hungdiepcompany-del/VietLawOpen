@@ -27,3 +27,5 @@ pub mod source_bundle;
 pub mod bundle_relations;
 
 pub mod source_status_events;
+
+pub mod hue_source_relations;

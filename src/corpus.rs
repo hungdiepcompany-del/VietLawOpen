@@ -104,6 +104,33 @@ fn approved_tt130_alias(key: &str, proof: &OfficialSourceProof) -> bool {
             == "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/160-vbhn-vpqh.signed.pdf#page=14"
         && proof.attribution_terms_url == TT130_RECORD
 }
+// Explicit two-record Huế admission; no host-wide permit.
+fn approved_hue_pair(key: &str, proof: &OfficialSourceProof) -> bool {
+    let expected = match key {
+        "huegov:45261" => (
+            "https://hue.gov.vn/Trang-chu/He-thong-van-ban-phap-luat/doc/all/vb/45261",
+            "https://hue.gov.vn/Portals/0/VBPL/Nam2024/T11/000.00.00.K57-21-2024-NQ-HDND-2024-PL1.pdf",
+            "6135d9556a8e19105fba4c4980903db04aafa1ca2c1fa39246d743a5a59f5ac7",
+            "Nguồn: Cổng thông tin điện tử Thành phố Huế (hue.gov.vn), Hội đồng nhân dân tỉnh Thừa Thiên Huế",
+        ),
+        "huegov:63048" => (
+            "https://hue.gov.vn/Trang-chu/He-thong-van-ban-phap-luat/doc/all/vb/63048",
+            "https://hue.gov.vn/Portals/0/Uploads/VBPL/Nam2026/Thang8/000.00.00.K57-35-2026-NQ-HDND-2026-PL1.pdf",
+            "79b9eaa42c951200aca89c5d97378b55179018f3e91cde1704186df11bb9ee68",
+            "Nguồn: Cổng thông tin điện tử Thành phố Huế (hue.gov.vn), Hội đồng nhân dân thành phố Huế",
+        ),
+        _ => return false,
+    };
+    (
+        proof.portal_url.as_str(),
+        proof.signed_pdf_url.as_str(),
+        proof.pdf_sha256.as_str(),
+        proof.attribution.as_str(),
+    ) == expected
+        && proof.attribution_terms_url == expected.0
+        && proof.reuse_basis_url
+            == "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/160-vbhn-vpqh.signed.pdf#page=14"
+}
 fn validate(doc: &DocumentText) -> Result<(), CorpusError> {
     let (n, k) = doc
         .doc_key
@@ -111,7 +138,7 @@ fn validate(doc: &DocumentText) -> Result<(), CorpusError> {
         .ok_or(CorpusError("missing source namespace"))?;
     if !matches!(
         n,
-        "demo" | "congbao" | "chinhphu" | "vbpl" | "congbaokhanhhoa"
+        "demo" | "congbao" | "chinhphu" | "vbpl" | "congbaokhanhhoa" | "huegov"
     ) || !id(k)
         || [&doc.number, &doc.title, &doc.issuer]
             .iter()
@@ -173,6 +200,8 @@ impl CorpusDocument {
         validate(&text)?;
         let source_allowed = if text.doc_key.starts_with("congbaokhanhhoa:") {
             approved_provincial(&text.doc_key, proof)
+        } else if text.doc_key.starts_with("huegov:") {
+            approved_hue_pair(&text.doc_key, proof)
         } else if text.doc_key == "chinhphu:193144" {
             approved_tt130_alias(&text.doc_key, proof)
         } else {

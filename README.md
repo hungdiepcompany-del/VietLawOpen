@@ -49,3 +49,7 @@ Trên bản đọc 11 văn bản, mục lục tách văn bản chính/phụ lụ
 ### Bản 12 văn bản đã đối chiếu (nhánh phát triển)
 
 Thêm toàn văn nguyên gốc năm 2014 của Luật Hôn nhân và gia đình 52/2014/QH13: 133 điều, 43 trang nguồn và 151 mục/tiêu đề. Bản đọc lịch sử có liên kết tới hồ sơ văn bản sửa đổi/hợp nhất năm 2025 và chú thích hai phần chữ được Công báo đối chiếu bổ sung. 12 văn bản, 278 mục gốc, 7 nhóm đối tượng; chưa xác minh hiệu lực hiện hành. [Checkpoint nguồn và đối chiếu độc lập](docs/checkpoints/L52-ORIGINAL-TWELVE-DOCUMENT-READER.md). Preview 11 nguồn trước đó vẫn giữ nguyên.
+
+### Bản 14 văn bản đã đối chiếu (nhánh phát triển)
+
+Thêm toàn văn gốc NQ21/2024/NQ-HĐND và NQ35/2026/NQ-HĐND về lệ phí giấy phép xây dựng tại Huế, 5 trang nguồn và 16 mục. Đọc riêng phạm vi sửa đổi cơ quan thu và tên địa bàn từ mốc ghi trong hồ sơ 01/09/2026, không suy ra lệ phí hiện hành hoặc áp dụng trên toàn quốc. 14 văn bản, 294 mục, 7 nhóm, chưa xác minh hiệu lực hiện hành và chưa triển khai bản mới. [Checkpoint và nguồn chính thức](docs/checkpoints/HUE21-HUE35-FOURTEEN-READER.md).

@@ -1,0 +1,26 @@
+# Huế construction-permit source pair — fourteen-document reader
+
+Base: `6ca8b891f5f03e88d28bd687001690fb9af319dc`. 2026-12-30. Source-only scope: two individually verified local normative instruments, not a nationwide fee table, not current rate advice and not automated collection.
+
+## Exact source and review receipts
+
+| document | official record and signed PDF | whole-source proof |
+|---|---|---|
+| 21/2024/NQ-HĐND | [Huế record 45261](https://hue.gov.vn/Trang-chu/He-thong-van-ban-phap-luat/doc/all/vb/45261), [PDF](https://hue.gov.vn/Portals/0/VBPL/Nam2024/T11/000.00.00.K57-21-2024-NQ-HDND-2024-PL1.pdf) | 3 pages, 1,207,746 B; SHA-256 `6135d9556a8e19105fba4c4980903db04aafa1ca2c1fa39246d743a5a59f5ac7`; 8 normalized sections; candidate `daba192156b2f942f412155a71a1f8d3eb8ed3f006ae5a2baeb571a9dae637be`; independent visual review all 3 source pages PASS `44e550bb6d0034d0940b2f32637fa00c84035b79af0d1f68ca54389f16ec1667` |
+| 35/2026/NQ-HĐND | [Huế record 63048](https://hue.gov.vn/Trang-chu/He-thong-van-ban-phap-luat/doc/all/vb/63048), [PDF](https://hue.gov.vn/Portals/0/Uploads/VBPL/Nam2026/Thang8/000.00.00.K57-35-2026-NQ-HDND-2026-PL1.pdf) | 2 pages, 462,903 B; SHA-256 `79b9eaa42c951200aca89c5d97378b55179018f3e91cde1704186df11bb9ee68`; 8 normalized sections; candidate `9bf27d486c94ae2ac45d71b88f6c707f60179329c478e903429147fdae7599e7`; independent visual review all 2 source pages PASS `6917fcabf95dc08a59c8ad9ce2dfc783bd688d2754c2d03c657279651f94e617` |
+
+Both PDF signatures verify content integrity across the full document; signer certificate issuer trust remains unverified; no personal-signature or legal-validity claim. Source receipts SHA-256 21 `dd9f5d5516548d9e5fa921742fc20f66486ebed00370764bd990b3c36167c74f`, 35 `44112f0b57cc71cbb826e3adfbb83a506935d9228ee99cef461ebcf93c8f2257`. Exact reviewed approval markers bind record hashes `27120fc319c8de7a9c67cc80830e65426b43b46693574e7fa39eff119565e9df` and `da5dff3b1fa2a3d2a45d0320a41198317b060a4a48c72791935d06913974ed18`. Provenance `data/evidence/hue21-hue35-provenance-review.json` SHA-256 `a4e899aa02d0bca24fde9f24440cd6c70d9d297e891d0fcc62d2c2595dbef312`.
+
+Individual source permission only: bare normative text under Article 15(2) and explicit official portal footer requiring attribution to Cổng thông tin điện tử Thành phố Huế (or www.hue.gov.vn). Exact namespace, host, record paths, PDF URLs, SHA, attribution and legal basis fixed; no general Huế source permission, bulk scraping, site graphics or copied site HTML. Private 14-entry evidence ZIP including untouched PDFs, exact official HTML, source and peer review receipts and candidates, approved records and SHA manifest preserved in authorized evidence storage, 1,694,390 B SHA-256 `f0a44be76f5421d9c4a821ba59a6979f4289ce618cfedb7f03bcec8dda2a128e`. No raw portal HTML or PDF copied into public repository.
+
+## Scoped amendment, no global status inference
+
+- Original official record field explicitly reads “Bị sửa đổi từ ngày 01/09/2026”, observed 2026-12-30 09:30:06.925 UTC, exact response SHA-256 `3bdd0fb3dfb5131731d9a325361e0916ded58093f7c8f0f6b46289ac5c97c479`. Original issue 15/11/2024 and stated start 25/11/2024.
+- Linked amendment record issued 20/08/2026, field gives stated 01/09/2026 only, observed 2026-12-30 09:30:37.170063077 UTC, SHA-256 `97f992f8338d74631ded84e0f2c8faa2ffbed238ef585948eb584524b00fd2d2`. Exact Art1 changes point a clause 4 Art1 (collection authority); Art2 changes the province/city name at original title, Art1 title, clause1 and point a clause2. Art3 says non-conflicting remainder continues and records 01/09/2026 commencement, Art4 execution. No new fee amounts. Display both historical documents separately, cross-linked with source PDF/page and local-only caveat; all general current-status fields Unknown.
+- Other dated evidence is not admitted as corpus: [old NQ27 dated cessation list](https://congbao.hue.gov.vn/Portals/0/CongBaoXuatBan/2025/01_02/BanInCB_2025_01_02_43.pdf#page=29) 25/11/2024; [NQ17/2025 Article2(1)(d), Article3](https://congbao.hue.gov.vn/2025/49/BanInCB_2025_49_77_signed.pdf#page=5) stated temporary specified online fees only 18/09/2025–30/06/2026. No inference about present-day rates or blanket repeal.
+
+## Build and verification
+
+14 documents, 294 sections, 7 catalog menus, 25 generated files, no dependency change. All 294 HTML source sections compared to approved text; 12 old individual readers byte-identical. Both new readers have exact cross-linked scoped evidence and corresponding PDF anchors. Index 916,875 B SHA-256 `742288a0e445008d588c42c976768d5ef13068a64cf3c606d5cd5c12da258028`, release ID `54768d3a00f140c61742df4ad3dd3c3c7455918c33743a9970781d6161d3cefd`. Rust fmt/clippy, 7 reader tests, specific Huế source gate (including unapproved key/digest rejection), 39 Rust/JS real-document parity cases + 5 guards, 3 index integrity checks PASS; exact offline build PASS. No headless UI visual claim. No AI inference, provider changes, live or preview deployment, main or PR modification, new scheduled collection or billing. The deployed 11-document preview remains unchanged.
+
+Next lane: actual official 121/VBHN-VPQH consolidated family law (40 physical pages), independently segmented reviewed full text only; keep separate from historical Law52, and scoped Law81 amendment evidence. Never repeat Huế transcriptions.

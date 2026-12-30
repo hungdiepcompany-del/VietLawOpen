@@ -26,6 +26,10 @@ const L52_DATA: &str = include_str!("../data/approved/luat-52-2014-qh13.json");
 const L52_DATA_SHA: &str = "45821250e72c233dea63f3ac514ad44d1541186c147cbf99a74520db41c3436c";
 const L52_REVIEW: &str = include_str!("../data/evidence/l52-provenance-review.json");
 const L52_REVIEW_SHA: &str = "2745ffc25f0cf90a2de206d18072c5ee1388dbd81304fdf72fd4c099f278f8e0";
+const HUE21_DATA: &str = include_str!("../data/approved/hue-nq-21-2024-nq-hdnd.json");
+const HUE21_DATA_SHA: &str = "27120fc319c8de7a9c67cc80830e65426b43b46693574e7fa39eff119565e9df";
+const HUE35_DATA: &str = include_str!("../data/approved/hue-nq-35-2026-nq-hdnd.json");
+const HUE35_DATA_SHA: &str = "da5dff3b1fa2a3d2a45d0320a41198317b060a4a48c72791935d06913974ed18";
 
 struct Spec {
     data: &'static str,
@@ -234,6 +238,40 @@ const L52_SPEC: Spec = Spec {
     reviewed_blank_pages: &[],
     sections: 151,
 };
+const HUE21_SPEC: Spec = Spec {
+    data: HUE21_DATA,
+    sha: HUE21_DATA_SHA,
+    pdf: "https://hue.gov.vn/Portals/0/VBPL/Nam2024/T11/000.00.00.K57-21-2024-NQ-HDND-2024-PL1.pdf",
+    portal: "https://hue.gov.vn/Trang-chu/He-thong-van-ban-phap-luat/doc/all/vb/45261",
+    pdf_sha: "6135d9556a8e19105fba4c4980903db04aafa1ca2c1fa39246d743a5a59f5ac7",
+    key: "huegov:45261",
+    number: "21/2024/NQ-HĐND",
+    issuer: "Hội đồng nhân dân tỉnh Thừa Thiên Huế",
+    date: "2024-11-15",
+    start: "2024-11-25",
+    slug: "hue-nq-21-2024-nq-hdnd",
+    kind: "Nghị quyết",
+    pages: 3,
+    reviewed_blank_pages: &[],
+    sections: 8,
+};
+const HUE35_SPEC: Spec = Spec {
+    data: HUE35_DATA,
+    sha: HUE35_DATA_SHA,
+    pdf: "https://hue.gov.vn/Portals/0/Uploads/VBPL/Nam2026/Thang8/000.00.00.K57-35-2026-NQ-HDND-2026-PL1.pdf",
+    portal: "https://hue.gov.vn/Trang-chu/He-thong-van-ban-phap-luat/doc/all/vb/63048",
+    pdf_sha: "79b9eaa42c951200aca89c5d97378b55179018f3e91cde1704186df11bb9ee68",
+    key: "huegov:63048",
+    number: "35/2026/NQ-HĐND",
+    issuer: "Hội đồng nhân dân thành phố Huế",
+    date: "2026-08-20",
+    start: "2026-09-01",
+    slug: "hue-nq-35-2026-nq-hdnd",
+    kind: "Nghị quyết",
+    pages: 2,
+    reviewed_blank_pages: &[],
+    sections: 8,
+};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Record {
@@ -329,6 +367,12 @@ pub fn load_registry() -> Result<Vec<VerifiedReaderDocument>, CorpusError> {
         .collect::<Result<Vec<_>, _>>()?;
     docs.push(load_nd301_exact(ND301_DATA, ND301_REVIEW)?);
     docs.push(load_l52_exact(L52_DATA, L52_REVIEW)?);
+    let hue21 = load_exact(&HUE21_SPEC, HUE21_DATA)?;
+    let hue35 = load_exact(&HUE35_SPEC, HUE35_DATA)?;
+    crate::hue_source_relations::verify_pair(&hue21, &hue35)?;
+    docs.push(hue21);
+    docs.push(hue35);
+
     let mut ids = BTreeSet::new();
     let mut routes = BTreeSet::new();
     if docs
@@ -502,10 +546,17 @@ fn load_exact(spec: &Spec, input: &str) -> Result<VerifiedReaderDocument, Corpus
         || p.signed_pdf_url != spec.pdf
         || p.pdf_sha256 != spec.pdf_sha
         || p.attribution
-            != if spec.key == "congbaokhanhhoa:23058" {
-                "Nguồn: Công báo Khánh Hòa (congbao.khanhhoa.gov.vn), Hội đồng nhân dân tỉnh Khánh Hòa"
-            } else {
-                ACK
+            != match spec.key {
+                "congbaokhanhhoa:23058" => {
+                    "Nguồn: Công báo Khánh Hòa (congbao.khanhhoa.gov.vn), Hội đồng nhân dân tỉnh Khánh Hòa"
+                }
+                "huegov:45261" => {
+                    "Nguồn: Cổng thông tin điện tử Thành phố Huế (hue.gov.vn), Hội đồng nhân dân tỉnh Thừa Thiên Huế"
+                }
+                "huegov:63048" => {
+                    "Nguồn: Cổng thông tin điện tử Thành phố Huế (hue.gov.vn), Hội đồng nhân dân thành phố Huế"
+                }
+                _ => ACK,
             }
         || record.document.doc_key != spec.key
         || record.document.number != spec.number
@@ -621,6 +672,9 @@ pub fn release_id() -> String {
             ND301_REVIEW_SHA,
             L52_DATA_SHA,
             L52_REVIEW_SHA,
+            HUE21_DATA_SHA,
+            HUE35_DATA_SHA,
+            crate::hue_source_relations::REVIEW_SHA,
         ])
         .collect::<Vec<_>>()
         .join("|");
@@ -748,12 +802,12 @@ mod tests {
         );
         assert!(load_exact(&SPECS[0], &TT_DATA.replace("2025-09-05", "2017-03-31")).is_err());
         let docs = load_registry().unwrap();
-        assert_eq!(docs.len(), 12);
+        assert_eq!(docs.len(), 14);
         assert_eq!(
             docs.iter()
                 .map(|d| d.document.text().sections.len())
                 .sum::<usize>(),
-            278
+            294
         );
     }
     #[test]
@@ -837,7 +891,7 @@ mod tests {
     fn output_reader_has_all_anchors_and_caveats() {
         let docs = load_registry().unwrap();
         let p = pages().unwrap();
-        assert_eq!(p.len(), 23);
+        assert_eq!(p.len(), 25);
         for d in docs {
             let h = &p[&format!("{}index.html", d.route.trim_start_matches('/'))];
             for s in &d.document.text().sections {
@@ -863,7 +917,7 @@ mod tests {
             assert!(!h.contains("<img"));
         }
         let index: serde_json::Value = serde_json::from_str(&p["search-index.json"]).unwrap();
-        assert_eq!(index["rows"].as_array().unwrap().len(), 12);
+        assert_eq!(index["rows"].as_array().unwrap().len(), 14);
         for row in index["rows"].as_array().unwrap() {
             let route = row["route"].as_str().unwrap();
             assert!(p.contains_key(&format!("{}index.html", route.trim_start_matches('/'))));
@@ -894,7 +948,7 @@ mod tests {
         let x = build_reader(&a).unwrap();
         let y = build_reader(&b).unwrap();
         assert_eq!(x, y);
-        assert_eq!(x.len(), 23);
+        assert_eq!(x.len(), 25);
         for f in &x {
             assert_eq!(
                 sha256(&fs::read(a.join(&f.relative_path)).unwrap()),
