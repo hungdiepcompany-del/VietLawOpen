@@ -45,3 +45,7 @@ Thêm TT47/2019/TT-BTC đầy đủ biểu phí và ghi chú văn bản gốc v�
 Cùng lệnh `build_reader` xuất 22 tệp tĩnh, 127 mục văn bản và 7 nhóm đối tượng. NĐ 301/2026/NĐ-CP có toàn văn chính và phụ lục mẫu trống từ hai PDF chính thức; kết quả tìm kiếm chỉ đến đúng PDF và trang của từng mục. Ngày bắt đầu ghi trong nguồn và các quy định chuyển tiếp được giữ riêng. Chưa xác minh hiệu lực hiện thời, chưa có AI thật hoặc triển khai bản 11 nguồn. [Checkpoint hai thành phần](docs/checkpoints/ND301-ELEVEN-BUNDLE-READER.md).
 
 Trên bản đọc 11 văn bản, mục lục tách văn bản chính/phụ lục và điều hướng trong tài liệu dài thuận tiện hơn. NĐ301 có thêm 20 mục chứng cứ sửa đổi/chuyển tiếp liên kết đúng hồ sơ nguồn, không phải kết luận hiệu lực. [Checkpoint UX và quan hệ nguồn](docs/checkpoints/ND301-MOBILE-RELATION-UX.md).
+
+### Bản 12 văn bản đã đối chiếu (nhánh phát triển)
+
+Thêm toàn văn nguyên gốc năm 2014 của Luật Hôn nhân và gia đình 52/2014/QH13: 133 điều, 43 trang nguồn và 151 mục/tiêu đề. Bản đọc lịch sử có liên kết tới hồ sơ văn bản sửa đổi/hợp nhất năm 2025 và chú thích hai phần chữ được Công báo đối chiếu bổ sung. 12 văn bản, 278 mục gốc, 7 nhóm đối tượng; chưa xác minh hiệu lực hiện hành. [Checkpoint nguồn và đối chiếu độc lập](docs/checkpoints/L52-ORIGINAL-TWELVE-DOCUMENT-READER.md). Preview 11 nguồn trước đó vẫn giữ nguyên.

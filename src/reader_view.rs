@@ -265,6 +265,9 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::co
         esc(d.stated_effective_on.as_deref().unwrap_or("Chưa xác minh"))
     )
     .unwrap();
+    if d.doc_key == "chinhphu:175351" {
+        h.push_str("<section class=\"notice\" aria-labelledby=\"original-law-version\"><h2 id=\"original-law-version\">Bản gốc lịch sử năm 2014</h2><p>Không phải văn bản hợp nhất hoặc xác nhận hiệu lực hiện hành. Đã có <a href=\"https://vanban.chinhphu.vn/?classid=1&amp;docid=214577&amp;orggroupid=1&amp;pageid=27160\">hồ sơ Luật 81/2025/QH15</a> và <a href=\"https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-121-vbhn-vpqh-46059.htm\">hồ sơ văn bản hợp nhất 121/VBHN-VPQH ngày 27/08/2025</a> riêng. Không dùng quy định cũ ở Điều 123 như quy định hiện hành. Chưa đưa toàn văn hai nguồn này vào kho.</p><p>Hai phần chữ bị cắt một phần tại khoản 1 Điều 5 (PDF trang 4), khoản 2 Điều 34 (trang 12) được đối chiếu với <a href=\"https://congbao.chinhphu.vn/van-ban/luat-so-52-2014-qh13-6127.htm\">Công báo chính thức số 681 + 682, ngày 16/07/2014</a>, bản PDF được lập chỉ mục; chưa xác minh byte PDF Công báo, không phải bản sao ảnh nguyên dạng.</p></section>");
+    }
     h.push_str(&crate::source_status_events::render_notice(doc, false)?);
     h.push_str("<nav class=\"reader-jump\" aria-label=\"Đi nhanh trong văn bản\"><ul class=\"actions\"><li><a href=\"#reader-toc\">Mục lục</a></li><li><a href=\"#fulltext\">Đọc nội dung</a></li>");
     if let Some(bundle) = doc.document.source_bundle()

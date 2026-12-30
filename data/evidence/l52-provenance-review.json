@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "source_doc_key": "chinhphu:175351",
+  "source_number": "52/2014/QH13",
+  "reviewed_on": "2026-12-30",
+  "official_record_url": "https://vanban.chinhphu.vn/?classid=1&docid=175351&pageid=27160&typegroupid=3",
+  "primary_signed_pdf_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2014/08/52_honnhan_gd.signed.pdf",
+  "primary_signed_pdf_sha256": "5c8b6404a81129b5f90b9ff2cfb96701a178a81aacb86c12e9126a3a3abc87c1",
+  "primary_pdf_bytes": 2984064,
+  "physical_pages": 43,
+  "whole_original": true,
+  "articles": 133,
+  "chapter_headings": 9,
+  "muc_headings": 7,
+  "sections": 151,
+  "original_scan_signature": "SHA1 cryptographically valid whole file, certificate expired; no trust chain or handwriting verification",
+  "candidate_sha256": "fe65fbc3a7b09a78098d9aedb8e762a04fe5b16537f2a6507ded2c64095926c9",
+  "approved_record_sha256": "45821250e72c233dea63f3ac514ad44d1541186c147cbf99a74520db41c3436c",
+  "admission": "exact whole original plain normative text only with explicit alternate-source caveat and owner/orchestrator reviewed gate; no blanket provider rights",
+  "current_status": "unknown",
+  "lane_receipts": {
+    "A_original": {
+      "sha256": "4341dbf78186df37d877075a94b4c88a819a9f5bd39dad705859abc3a9765f99",
+      "bytes": 43082
+    },
+    "A_corrected": {
+      "sha256": "ce6e73439bcaca939ab805e304e060156f3eaef7d3a964de43379bdaaa5ec7ea",
+      "bytes": 43082
+    },
+    "A_independent_review": {
+      "sha256": "7476387dd3a6910e64f20cb2ef861466ac870b75c7cd2fd600f4d6215ce82cdb",
+      "bytes": 1614
+    },
+    "A_correction_receipt": {
+      "sha256": "d152578df18104ac5be57e42172250456443aa47e62c252ee8f5df053d3dfba8",
+      "bytes": 952
+    },
+    "B": {
+      "sha256": "c70c224246c749c7a4672f9b770e61bcb501ffb0c8cd3d701cf162bbbdf752e4",
+      "bytes": 43318
+    },
+    "B_independent_review": {
+      "sha256": "b1ab4524e87b7f05392fc504b2b0f3814a4290a5bb66a96a702b043037514e42",
+      "bytes": 2010
+    },
+    "C": {
+      "sha256": "3a99d0b1c13225e79e6459e3de76a35ba088b1dfee114a286a1a2fe62a53ba96",
+      "bytes": 44284
+    },
+    "C_independent_review": {
+      "sha256": "265f139d57b70b571f2379b5432485be86e3e54076e1255e8038b69425d856e4",
+      "bytes": 1826
+    },
+    "C_source_receipt": {
+      "sha256": "0f5ae16073e99513160b889d1d97d4486ef9c85a25b137c65e4fa487a904bc79",
+      "bytes": 2979
+    },
+    "structural_layout_normalization": {
+      "sha256": "312a98ff70d6fd8c46a1d57ef541b2fbe8d99e0940833f2e502202794dc52a18",
+      "bytes": 3387
+    }
+  },
+  "clipped_source_corroboration": {
+    "gazette_record": "https://congbao.chinhphu.vn/van-ban/luat-so-52-2014-qh13-6127.htm",
+    "gazette_indexed_pdf": "https://congbao.chinhphu.vn/tai-ve-van-ban-so-52-2014-qh13-6127-7343?format=pdf",
+    "gazette_date": "2014-07-16",
+    "gazette_issue": "681 + 682",
+    "alternate_pdf_bytes_verified": false,
+    "alternate_pdf_signature_verified": false,
+    "attribution": "congbao.chinhphu.vn",
+    "partial_clips": [
+      {
+        "article": "d5",
+        "target_clause": "1",
+        "primary_physical_page": 4,
+        "indexed_locator": "printed p19, lines 153–154, Art5(1) tail"
+      },
+      {
+        "article": "d34",
+        "target_clause": "2",
+        "primary_physical_page": 12,
+        "indexed_locator": "lines 434–437, Art34(2) tail; direct article locator"
+      }
+    ],
+    "observed_validation": "visible primary scan tails agree with exact official indexed wording, two independent visual checks; alternate HTTP byte acquisition blocked, no PDF checksum/cryptographic claim"
+  },
+  "version_metadata_links": {
+    "amendment_record": "https://vanban.chinhphu.vn/?classid=1&docid=214577&orggroupid=1&pageid=27160",
+    "consolidation_record": "https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-121-vbhn-vpqh-46059.htm",
+    "consolidation_issued_on": "2025-08-27",
+    "not_current_consolidation": true,
+    "relation_scope_note": "2014 source retained; 2025 amendment and distinct consolidation records only; no full later source admission, current-state inference or advice"
+  },
+  "ocr_assist": {
+    "provider": "tesseract-ocr/tessdata_best/vie.traineddata",
+    "commit": "ee5c18e16963a84309766007db79492e30a332be",
+    "sha256": "b6b49293d95d0b6dbd8780174627e82c75be957b6f4ed9862155540d6b00bb45",
+    "license": "Apache-2.0",
+    "note": "OCR draft only, peer visual comparison of all 43 scan pages"
+  }
+}

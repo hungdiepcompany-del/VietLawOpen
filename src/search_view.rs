@@ -198,7 +198,7 @@ mod tests {
         }
     }
     #[test]
-    fn eleven_source_reference_parity_vectors() {
+    fn twelve_source_reference_parity_vectors() {
         let docs = crate::real_reader::load_registry().unwrap();
         let refs: Vec<_> = docs
             .iter()
@@ -288,6 +288,22 @@ mod tests {
                 ..Default::default()
             },
             Query {
+                q: "52/2014/QH13",
+                ..Default::default()
+            },
+            Query {
+                q: "dieu kien ket hon",
+                ..Default::default()
+            },
+            Query {
+                q: "dang ky ket hon",
+                ..Default::default()
+            },
+            Query {
+                q: "khong bi mat nang luc hanh vi dan su nam nu",
+                ..Default::default()
+            },
+            Query {
                 q: "tai nan lao dong benh nghe nghiep",
                 ..Default::default()
             },
@@ -352,6 +368,25 @@ mod tests {
         assert_eq!(
             hit.pdf_sha256,
             "f986ea3b4eba555a1adc548bfe408f00f82aef27327993fa91b4829fa210d76e"
+        );
+        let family = i
+            .search(
+                Query {
+                    q: "khong bi mat nang luc hanh vi dan su nam nu",
+                    ..Default::default()
+                },
+                None,
+            )
+            .unwrap();
+        let family_hit = family
+            .hits
+            .iter()
+            .find(|h| h.doc_key == "chinhphu:175351")
+            .unwrap();
+        assert_eq!(family_hit.anchor, Some("d8"));
+        assert_eq!(
+            family_hit.pdf_sha256,
+            "5c8b6404a81129b5f90b9ff2cfb96701a178a81aacb86c12e9126a3a3abc87c1"
         );
         assert_eq!(expected[0]["hits"][0]["doc_key"], "chinhphu:215927");
         assert_eq!(expected[1]["hits"][0]["doc_key"], "chinhphu:211201");

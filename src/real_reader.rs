@@ -22,6 +22,10 @@ const ND301_DATA_SHA: &str = "24b5ce9d6977694e74c2e3163582c85be4f6a0505e0e571eb0
 const ND301_REVIEW: &str = include_str!("../data/evidence/nd301-provenance-review.json");
 const ND301_REVIEW_SHA: &str = "e75101bfdb605d4b08e99c90abf32b31d3ed8920c155233be463cbcfe6bc23e4";
 const ND301_BUNDLE_PIN: &str = "df3a13b3a9b55725856988cf2f460fc9d2629f25f2b4a2010cab2305e19b6cbf";
+const L52_DATA: &str = include_str!("../data/approved/luat-52-2014-qh13.json");
+const L52_DATA_SHA: &str = "45821250e72c233dea63f3ac514ad44d1541186c147cbf99a74520db41c3436c";
+const L52_REVIEW: &str = include_str!("../data/evidence/l52-provenance-review.json");
+const L52_REVIEW_SHA: &str = "2745ffc25f0cf90a2de206d18072c5ee1388dbd81304fdf72fd4c099f278f8e0";
 
 struct Spec {
     data: &'static str,
@@ -212,6 +216,24 @@ const SPECS: [Spec; 10] = [
         sections: 6,
     },
 ];
+// One exact source and its independent review only; no wider provider grant.
+const L52_SPEC: Spec = Spec {
+    data: L52_DATA,
+    sha: L52_DATA_SHA,
+    pdf: "https://datafiles.chinhphu.vn/cpp/files/vbpq/2014/08/52_honnhan_gd.signed.pdf",
+    portal: "https://vanban.chinhphu.vn/?classid=1&docid=175351&pageid=27160&typegroupid=3",
+    pdf_sha: "5c8b6404a81129b5f90b9ff2cfb96701a178a81aacb86c12e9126a3a3abc87c1",
+    key: "chinhphu:175351",
+    number: "52/2014/QH13",
+    issuer: "Quốc hội",
+    date: "2014-06-19",
+    start: "2015-01-01",
+    slug: "luat-52-2014-qh13",
+    kind: "Luật",
+    pages: 43,
+    reviewed_blank_pages: &[],
+    sections: 151,
+};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Record {
@@ -306,6 +328,7 @@ pub fn load_registry() -> Result<Vec<VerifiedReaderDocument>, CorpusError> {
         .map(|s| load_exact(s, s.data))
         .collect::<Result<Vec<_>, _>>()?;
     docs.push(load_nd301_exact(ND301_DATA, ND301_REVIEW)?);
+    docs.push(load_l52_exact(L52_DATA, L52_REVIEW)?);
     let mut ids = BTreeSet::new();
     let mut routes = BTreeSet::new();
     if docs
@@ -423,6 +446,47 @@ fn load_nd301_exact(input: &str, review: &str) -> Result<VerifiedReaderDocument,
         kind: "Nghị định".into(),
         page_count: 26,
     })
+}
+fn load_l52_exact(input: &str, review: &str) -> Result<VerifiedReaderDocument, CorpusError> {
+    if sha256(review.as_bytes()) != L52_REVIEW_SHA {
+        return Err(CorpusError("law52 review receipt digest"));
+    }
+    let evidence: serde_json::Value =
+        serde_json::from_str(review).map_err(|_| CorpusError("law52 review receipt schema"))?;
+    if evidence["source_doc_key"] != L52_SPEC.key
+        || evidence["approved_record_sha256"] != L52_DATA_SHA
+        || evidence["primary_signed_pdf_sha256"] != L52_SPEC.pdf_sha
+        || evidence["whole_original"] != true
+        || evidence["physical_pages"] != 43
+        || evidence["articles"] != 133
+        || evidence["sections"] != 151
+        || evidence["current_status"] != "unknown"
+        || evidence["clipped_source_corroboration"]["alternate_pdf_bytes_verified"] != false
+        || evidence["clipped_source_corroboration"]["alternate_pdf_signature_verified"] != false
+        || evidence["version_metadata_links"]["not_current_consolidation"] != true
+    {
+        return Err(CorpusError(
+            "law52 reviewed source or corroboration identity",
+        ));
+    }
+    let d = load_exact(&L52_SPEC, input)?;
+    let articles: Vec<_> = d
+        .document
+        .text()
+        .sections
+        .iter()
+        .filter(|s| s.anchor.starts_with('d'))
+        .map(|s| s.anchor.as_str())
+        .collect();
+    if articles.len() != 133
+        || articles
+            .iter()
+            .zip(1..=133)
+            .any(|(a, n)| *a != format!("d{n}"))
+    {
+        return Err(CorpusError("law52 incomplete articles"));
+    }
+    Ok(d)
 }
 fn load_exact(spec: &Spec, input: &str) -> Result<VerifiedReaderDocument, CorpusError> {
     if sha256(input.as_bytes()) != spec.sha {
@@ -552,7 +616,12 @@ pub fn release_id() -> String {
     let ordered = SPECS
         .iter()
         .map(|s| s.sha)
-        .chain([ND301_DATA_SHA, ND301_REVIEW_SHA])
+        .chain([
+            ND301_DATA_SHA,
+            ND301_REVIEW_SHA,
+            L52_DATA_SHA,
+            L52_REVIEW_SHA,
+        ])
         .collect::<Vec<_>>()
         .join("|");
     sha256(format!("vietlaw-reader-v2|{ordered}").as_bytes())
@@ -679,12 +748,12 @@ mod tests {
         );
         assert!(load_exact(&SPECS[0], &TT_DATA.replace("2025-09-05", "2017-03-31")).is_err());
         let docs = load_registry().unwrap();
-        assert_eq!(docs.len(), 11);
+        assert_eq!(docs.len(), 12);
         assert_eq!(
             docs.iter()
                 .map(|d| d.document.text().sections.len())
                 .sum::<usize>(),
-            127
+            278
         );
     }
     #[test]
@@ -701,6 +770,40 @@ mod tests {
         let bad = serde_json::to_string(&changed).unwrap();
         assert_ne!(bad, spec.data);
         assert!(load_exact(spec, &bad).is_err());
+    }
+    #[test]
+    fn exact_l52_all_articles_original_and_corroboration_fail_closed() {
+        let d = load_l52_exact(L52_DATA, L52_REVIEW).unwrap();
+        assert_eq!(d.page_count, 43);
+        assert_eq!(d.document.text().sections.len(), 151);
+        assert!(d.coverage_note.contains("bản lịch sử"));
+        assert!(
+            d.caveats
+                .iter()
+                .any(|c| c.contains("Điều 5") && c.contains("Điều 34") && c.contains("503"))
+        );
+        assert_eq!(
+            d.document.source_proof().unwrap().pdf_sha256,
+            L52_SPEC.pdf_sha
+        );
+        assert_eq!(d.location["d9"], "Trang PDF 6");
+        assert!(
+            load_l52_exact(
+                &L52_DATA.replace("tố tụng dân sự", "tổ tụng dân sự"),
+                L52_REVIEW
+            )
+            .is_err()
+        );
+        assert!(
+            load_l52_exact(
+                L52_DATA,
+                &L52_REVIEW.replace(
+                    "alternate_pdf_bytes_verified\": false",
+                    "alternate_pdf_bytes_verified\": true"
+                )
+            )
+            .is_err()
+        );
     }
     #[test]
     fn exact_nd301_both_components_and_receipt_fail_closed() {
@@ -734,7 +837,7 @@ mod tests {
     fn output_reader_has_all_anchors_and_caveats() {
         let docs = load_registry().unwrap();
         let p = pages().unwrap();
-        assert_eq!(p.len(), 22);
+        assert_eq!(p.len(), 23);
         for d in docs {
             let h = &p[&format!("{}index.html", d.route.trim_start_matches('/'))];
             for s in &d.document.text().sections {
@@ -760,7 +863,7 @@ mod tests {
             assert!(!h.contains("<img"));
         }
         let index: serde_json::Value = serde_json::from_str(&p["search-index.json"]).unwrap();
-        assert_eq!(index["rows"].as_array().unwrap().len(), 11);
+        assert_eq!(index["rows"].as_array().unwrap().len(), 12);
         for row in index["rows"].as_array().unwrap() {
             let route = row["route"].as_str().unwrap();
             assert!(p.contains_key(&format!("{}index.html", route.trim_start_matches('/'))));
@@ -791,7 +894,7 @@ mod tests {
         let x = build_reader(&a).unwrap();
         let y = build_reader(&b).unwrap();
         assert_eq!(x, y);
-        assert_eq!(x.len(), 22);
+        assert_eq!(x.len(), 23);
         for f in &x {
             assert_eq!(
                 sha256(&fs::read(a.join(&f.relative_path)).unwrap()),
