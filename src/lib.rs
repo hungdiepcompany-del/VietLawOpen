@@ -7,6 +7,7 @@ pub mod model;
 pub mod persistence;
 pub mod reader_view;
 pub mod real_reader;
+pub mod search;
 pub mod snapshot;
 pub mod snapshot_model;
 pub mod summary;
