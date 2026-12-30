@@ -1,0 +1,249 @@
+//! Static, no-JavaScript publication view for the explicitly verified reader input.
+use crate::{audience::Audience, document_view::esc, real_reader::VerifiedReaderDocument};
+use std::fmt::Write;
+
+const DOCUMENT_ROUTE: &str = "/documents/tt-02-2025-tt-vpcp/";
+const STYLES: &str = r#"
+:root{color-scheme:light;--ink:#132f39;--muted:#425a60;--link:#086553;--paper:#fafbf9;--line:#c9d7d2;--white:#fff;--wash:#eaf3ef;--focus:#a44a0b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--link);text-decoration:underline;text-underline-offset:.17em;overflow-wrap:anywhere}
+a:hover{color:var(--ink)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+a:target,article:target{outline:2px solid var(--link);outline-offset:4px}
+.skip{position:absolute;top:0;left:0;transform:translateY(-120%);padding:12px 20px;background:#fff;z-index:10}
+.skip:focus{transform:translateY(0)}
+.wrap{width:min(100%,1160px);margin-inline:auto;padding-inline:16px}
+header{border-bottom:1px solid var(--line);background:#fff}
+.brandbar{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-block:12px}
+.brand{font-size:1.25rem;font-weight:750;text-decoration:none;letter-spacing:-.035em;display:inline-flex;align-items:center;min-height:44px}
+.small,.eyebrow,.meta{color:var(--muted);font-size:.94rem}
+.eyebrow{font-weight:650;letter-spacing:.025em}
+header p{margin:0}
+main{padding-block:24px 48px}
+h1,h2,h3{line-height:1.3;overflow-wrap:anywhere}
+h1{font-size:clamp(1.65rem,4vw,2.65rem);margin:.25em 0 .55em;letter-spacing:-.028em}
+h2{font-size:clamp(1.25rem,2.6vw,1.65rem);margin:0 0 12px}
+h3{font-size:1.17rem;margin:0 0 8px}
+p{margin:0 0 12px}
+ul,ol{padding-inline-start:1.35rem}
+.nav-list,.facet-list,.actions{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
+.nav-list a,.facet-list a,.actions a,.source-page,.toc a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:6px}
+.facet-list a,.actions a{background:#fff;border:1px solid var(--line);text-decoration:none}
+.facet-list a[aria-current="page"]{background:var(--wash);border-color:var(--link);font-weight:700;text-decoration:underline}
+.actions a.primary{background:var(--link);color:#fff;border-color:var(--link);font-weight:700}
+.actions a.primary:hover{background:#064d40}
+.panel,.card,.notice{border:1px solid var(--line);background:#fff;border-radius:10px;padding:16px;margin:16px 0}
+.notice{background:#fff8e5;border-color:#d8bb75}
+.notice strong{color:#604515}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin:8px 0 16px}
+.badge{display:inline-block;background:#fff3cf;color:#65480a;font-weight:650;padding:4px 12px;border:1px solid #d4ba77;border-radius:6px}
+.card h2 a{display:block;padding-block:5px;min-height:44px}
+.read-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.reader{max-width:76ch;width:100%;min-width:0}
+.reader article{border-top:1px solid var(--line);padding-block:24px}
+.reader article:first-of-type{border-top:0}
+.source-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;margin:12px 0 0;tab-size:2}
+.source-page{padding-left:0;font-size:.94rem}
+.toc{min-width:0}
+.toc summary{cursor:pointer;min-height:44px;display:list-item; padding-block:10px;font-weight:700}
+.toc ol{margin:8px 0}
+.toc li+li{border-top:1px solid var(--line)}
+.toc a{width:100%;padding-inline:4px}
+dl{margin:0;display:grid;grid-template-columns:1fr}
+dt{font-weight:700;color:var(--muted);margin-top:8px}
+dd{margin:0}
+details{min-width:0}
+code{overflow-wrap:anywhere;word-break:break-all;font:inherit}
+footer{border-top:1px solid var(--line);padding-block:20px;background:#fff;font-size:.95rem}
+footer p{margin-bottom:8px}
+@media(min-width:768px){.wrap{padding-inline:24px}.panel,.card,.notice{padding:24px}dl{grid-template-columns:max-content minmax(0,1fr);column-gap:20px}dd{margin-top:8px}}
+@media(min-width:1024px){.read-grid{grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:32px}.toc{grid-column:2;grid-row:1}.reader{grid-column:1;grid-row:1}}
+@media print{header,.toc,.skip,.actions,footer .nav-list{display:none}body{background:#fff;color:#000}.wrap{width:100%;padding:0}.read-grid{display:block}.reader{max-width:none}.notice{border:1px solid #999}a{color:#000}}
+"#;
+
+fn begin(title: &str) -> String {
+    format!(
+        "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{} · VietLawOpen</title><style>{STYLES}</style></head><body><a class=\"skip\" href=\"#main\">Chuyển đến nội dung</a><header><div class=\"wrap brandbar\"><a class=\"brand\" href=\"/\">VietLawOpen</a><nav aria-label=\"Điều hướng chính\"><ul class=\"nav-list\"><li><a href=\"/catalog/tat-ca/\">Danh mục văn bản</a></li><li><a href=\"/\">Trang chủ</a></li></ul></nav></div></header><main class=\"wrap\" id=\"main\" tabindex=\"-1\">",
+        esc(title)
+    )
+}
+
+fn end(h: &mut String, doc: &VerifiedReaderDocument) {
+    write!(
+        h,
+        "</main><footer><div class=\"wrap\"><p><strong>VietLawOpen</strong> · Công cụ tra cứu độc lập, không phải trang thông tin của cơ quan nhà nước, không cung cấp tư vấn pháp lý.</p><p>{}</p><p>Đối chiếu <a href=\"{}\">hồ sơ văn bản chính thức</a> trước khi sử dụng.</p><ul class=\"nav-list\"><li><a href=\"/\">Trang chủ</a></li><li><a href=\"/catalog/tat-ca/\">Danh mục</a></li></ul></div></footer></body></html>",
+        esc(doc.document.attribution()),
+        esc(doc.document.source_url())
+    )
+    .unwrap();
+}
+
+fn facets(h: &mut String, facet: Audience) {
+    h.push_str("<nav aria-label=\"Nhóm đối tượng\"><ul class=\"facet-list\">");
+    for group in Audience::ALL {
+        let current = if group == facet {
+            " aria-current=\"page\""
+        } else {
+            ""
+        };
+        write!(
+            h,
+            "<li><a href=\"/catalog/{}/\"{}>{}</a></li>",
+            group.slug(),
+            current,
+            esc(group.label())
+        )
+        .unwrap();
+    }
+    h.push_str("</ul></nav>");
+}
+
+fn source_link(h: &mut String, doc: &VerifiedReaderDocument, label: &str) {
+    let Some(proof) = doc.document.source_proof() else {
+        return;
+    };
+    // Source location is a reviewed label (e.g. "1, 2" or "PDF trang 13").
+    // Extract only the first physical page in the known 13-page PDF; never
+    // construct a fragment from an unvalidated label or arbitrary URL.
+    let first = label
+        .split(|c: char| !c.is_ascii_digit())
+        .find(|s| !s.is_empty())
+        .and_then(|s| s.parse::<u32>().ok())
+        .filter(|&page| (1..=13).contains(&page));
+    let url = if let Some(page) = first {
+        format!("{}#page={page}", proof.signed_pdf_url)
+    } else {
+        proof.signed_pdf_url.clone()
+    };
+    write!(
+        h,
+        "<a class=\"source-page\" href=\"{}\">Đối chiếu PDF · {}</a>",
+        esc(&url),
+        esc(label)
+    )
+    .unwrap();
+}
+
+pub fn render_catalog(doc: &VerifiedReaderDocument, facet: Audience) -> String {
+    let mut h = begin(facet.label());
+    write!(
+        &mut h,
+        "<p class=\"eyebrow\">Thư viện pháp luật Việt Nam · Bản tra cứu độc lập</p><h1>{}</h1><p>Đọc văn bản theo nhóm đối tượng. Danh mục chỉ hiển thị tài liệu đã được đưa vào bản tra cứu; chưa có tìm kiếm toàn văn trên toàn bộ hệ thống pháp luật.</p>",
+        esc(facet.label())
+    )
+    .unwrap();
+    facets(&mut h, facet);
+    if facet == Audience::All || facet == doc.audience {
+        let d = doc.document.text();
+        h.push_str("<p class=\"meta\">1 văn bản đã đưa vào bản tra cứu</p>");
+        write!(
+            &mut h,
+            "<section class=\"card\" aria-labelledby=\"catalog-entry\"><p class=\"eyebrow\">Thông tư · {}</p><h2 id=\"catalog-entry\"><a href=\"{DOCUMENT_ROUTE}\">{}</a></h2><p class=\"meta\">{} · {}</p><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p><p>{}</p><p class=\"small\">Bản chữ đã đối chiếu; có chuẩn hóa ký tự và không tái tạo hình ảnh, bố cục gốc. Chưa có tóm tắt AI được kiểm chứng.</p><ul class=\"actions\"><li><a class=\"primary\" href=\"{DOCUMENT_ROUTE}\">Đọc văn bản</a></li><li><a href=\"{}\">Hồ sơ nguồn</a></li></ul></section>",
+            esc(&d.number),
+            esc(&d.title),
+            esc(&d.issuer),
+            esc(d.issued_on.as_deref().unwrap_or("Ngày ban hành chưa rõ")),
+            esc(&doc.coverage_note),
+            esc(doc.document.source_url())
+        )
+        .unwrap();
+    } else {
+        h.push_str("<section class=\"panel\"><h2>Chưa có văn bản cho nhóm này</h2><p class=\"meta\">0 văn bản đã đưa vào bản tra cứu</p><p>Danh mục đang bổ sung nguồn đã được kiểm chứng. Không có kết quả ở đây không có nghĩa là lĩnh vực này không có văn bản pháp luật.</p><ul class=\"actions\"><li><a href=\"/catalog/tat-ca/\">Xem tất cả văn bản</a></li><li><a href=\"/\">Quay lại nguồn tra cứu</a></li></ul></section>");
+    }
+    end(&mut h, doc);
+    h
+}
+
+pub fn render_document(doc: &VerifiedReaderDocument) -> String {
+    let d = doc.document.text();
+    let mut h = begin(&d.title);
+    write!(
+        &mut h,
+        "<nav aria-label=\"Đường dẫn\" class=\"small\"><a href=\"/catalog/tat-ca/\">Danh mục</a> / <a href=\"/catalog/{}/\">{}</a></nav><p class=\"eyebrow\">Thông tư · {}</p><h1>{}</h1><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p><dl class=\"panel\"><dt>Cơ quan ban hành</dt><dd>{}</dd><dt>Số, ký hiệu</dt><dd>{}</dd><dt>Ngày ban hành</dt><dd>{}</dd><dt>Ngày hiệu lực được ghi nhận từ bản gốc</dt><dd>{} (không phải kết luận còn hiệu lực hiện nay)</dd></dl>",
+        doc.audience.slug(),
+        esc(doc.audience.label()),
+        esc(&d.number),
+        esc(&d.title),
+        esc(&d.issuer),
+        esc(&d.number),
+        esc(d.issued_on.as_deref().unwrap_or("Chưa xác minh")),
+        esc(d.stated_effective_on.as_deref().unwrap_or("Chưa xác minh"))
+    )
+    .unwrap();
+    h.push_str("<section class=\"notice\" aria-labelledby=\"source-notice\"><h2 id=\"source-notice\">Thông tin đối chiếu nguồn</h2>");
+    write!(
+        &mut h,
+        "<p>{}</p><p><strong>Lưu ý:</strong> Bản chữ chuẩn hóa, không phải bản sao nguyên dạng. Có thể có khác biệt về dấu, ký tự bị dấu đóng che, dấu chấm điền mẫu, xuống dòng hoặc bố cục.</p><ul>",
+        esc(&doc.coverage_note)
+    )
+    .unwrap();
+    for caveat in &doc.caveats {
+        write!(&mut h, "<li>{}</li>", esc(caveat)).unwrap();
+    }
+    write!(
+        &mut h,
+        "</ul><p>{}</p><p>{}</p><ul class=\"actions\">",
+        esc(&doc.metadata_conflict),
+        esc(&doc.signature_note)
+    )
+    .unwrap();
+    if let Some(proof) = doc.document.source_proof() {
+        write!(
+            &mut h,
+            "<li><a class=\"primary\" href=\"{}\">Mở bản PDF nguồn chính thức</a></li>",
+            esc(&proof.signed_pdf_url)
+        )
+        .unwrap();
+    }
+    write!(
+        &mut h,
+        "<li><a href=\"{}\">Xem hồ sơ văn bản</a></li></ul></section><section class=\"panel\" aria-labelledby=\"summary\"><h2 id=\"summary\">Tóm tắt AI</h2><p>Chưa có tóm tắt AI được kiểm chứng. Vui lòng đọc nội dung văn bản và mở PDF gốc để đối chiếu.</p></section>",
+        esc(doc.document.source_url())
+    )
+    .unwrap();
+
+    h.push_str("<div class=\"read-grid\"><aside class=\"toc\" aria-label=\"Mục lục\"><details class=\"panel\"><summary>Mục lục văn bản</summary><nav aria-label=\"Liên kết đến từng phần\"><ol>");
+    for section in &d.sections {
+        write!(
+            &mut h,
+            "<li><a href=\"#{}\">{}</a></li>",
+            esc(&section.anchor),
+            esc(&section.label)
+        )
+        .unwrap();
+    }
+    h.push_str("</ol></nav></details></aside><section class=\"reader\" aria-labelledby=\"fulltext\"><h2 id=\"fulltext\">Nội dung văn bản</h2>");
+    for section in &d.sections {
+        write!(
+            &mut h,
+            "<article id=\"{}\"><h3>{}</h3>",
+            esc(&section.anchor),
+            esc(&section.label)
+        )
+        .unwrap();
+        if let Some(label) = doc.location.get(&section.anchor) {
+            source_link(&mut h, doc, label);
+        }
+        write!(
+            &mut h,
+            "<p class=\"source-text\">{}</p></article>",
+            esc(&section.text)
+        )
+        .unwrap();
+    }
+    h.push_str("</section></div><section class=\"panel\" aria-labelledby=\"provenance\"><h2 id=\"provenance\">Xuất xứ và phiên bản</h2>");
+    if let Some(proof) = doc.document.source_proof() {
+        write!(
+            &mut h,
+            "<dl><dt>Ngày đối chiếu</dt><dd>{}</dd><dt>SHA-256 PDF gốc</dt><dd><code>{}</code></dd><dt>Mã phiên bản bản chữ</dt><dd><code>{}</code></dd></dl>",
+            esc(&proof.reviewed_on),
+            esc(&proof.pdf_sha256),
+            esc(doc.document.version_hash())
+        )
+        .unwrap();
+    }
+    h.push_str("</section>");
+    end(&mut h, doc);
+    h
+}

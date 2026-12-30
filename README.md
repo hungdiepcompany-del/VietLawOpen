@@ -23,3 +23,7 @@ Chạy `cargo run --locked --offline --example import_synthetic -- tests/fixture
 Bộ UI UX Pro Max trong .agents/skills giữ giấy phép riêng của Next Level Builder. Chủ dự án chưa chọn giấy phép cho mã mới. Không suy diễn quyền tái phân phối từ việc kho công khai.
 
 [Toàn văn, nhóm đối tượng và AI](docs/CORPUS.md) · [AI worker Free](docs/AI-SUMMARY.md). Preview hiện tại chỉ là danh mục nguồn, chưa có corpus/tra cứu nội bộ.
+
+### Bản đọc thử văn bản thật đầu tiên (nhánh riêng)
+
+Chạy `cargo run --release --locked --offline --example build_reader -- /thu-muc-moi` để tạo 9 trang tĩnh độc lập. Đọc TT 02/2025/TT-VPCP ngay trong VietLawOpen, với 41 mục văn bản và phụ lục chữ chuẩn hóa, nguồn PDF, caveat và trạng thái chưa xác minh. Chưa có AI thật hoặc tra cứu toàn bộ kho. [Checkpoint](docs/checkpoints/FIRST-REAL-READER.md). Trang mặc định và Firebase live chưa thay đổi.

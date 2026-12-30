@@ -5,6 +5,8 @@ pub mod document_view;
 pub mod history;
 pub mod model;
 pub mod persistence;
+pub mod reader_view;
+pub mod real_reader;
 pub mod snapshot;
 pub mod snapshot_model;
 pub mod summary;
