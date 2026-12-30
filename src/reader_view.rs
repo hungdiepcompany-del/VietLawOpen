@@ -1,8 +1,7 @@
 //! Static, no-JavaScript publication view for the explicitly verified reader input.
 use crate::{audience::Audience, document_view::esc, real_reader::VerifiedReaderDocument};
-use std::fmt::Write;
+use std::{collections::BTreeSet, fmt::Write};
 
-const DOCUMENT_ROUTE: &str = "/documents/tt-02-2025-tt-vpcp/";
 const STYLES: &str = r#"
 :root{color-scheme:light;--ink:#132f39;--muted:#425a60;--link:#086553;--paper:#fafbf9;--line:#c9d7d2;--white:#fff;--wash:#eaf3ef;--focus:#a44a0b}
 *{box-sizing:border-box}
@@ -54,6 +53,14 @@ dl{margin:0;display:grid;grid-template-columns:1fr}
 dt{font-weight:700;color:var(--muted);margin-top:8px}
 dd{margin:0}
 details{min-width:0}
+#doc-search-controls{display:grid;gap:8px;padding:0;border:0;min-width:0}
+#doc-search-controls br{display:none}
+#doc-search-controls input,#doc-search-controls button,#doc-search-more{font:inherit;min-height:44px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 12px;color:var(--ink);background:#fff}
+#doc-search-controls button,#doc-search-more{background:var(--link);border-color:var(--link);color:#fff;font-weight:700;cursor:pointer}
+#doc-search-controls:disabled{opacity:.6}
+#doc-search-controls input:focus-visible,#doc-search-controls button:focus-visible,#doc-search-more:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#doc-search-results li{border-top:1px solid var(--line);padding-block:12px}
+@media(min-width:768px){#doc-search-controls{grid-template-columns:minmax(160px,1fr) minmax(0,3fr);align-items:center;gap:12px}#doc-search-controls button{grid-column:2;justify-self:start}}
 code{overflow-wrap:anywhere;word-break:break-all;font:inherit}
 footer{border-top:1px solid var(--line);padding-block:20px;background:#fff;font-size:.95rem}
 footer p{margin-bottom:8px}
@@ -69,17 +76,22 @@ fn begin(title: &str) -> String {
     )
 }
 
-fn end(h: &mut String, doc: &VerifiedReaderDocument) {
-    write!(
-        h,
-        "</main><footer><div class=\"wrap\"><p><strong>VietLawOpen</strong> · Công cụ tra cứu độc lập, không phải trang thông tin của cơ quan nhà nước, không cung cấp tư vấn pháp lý.</p><p>{}</p><p>Đối chiếu <a href=\"{}\">hồ sơ văn bản chính thức</a> trước khi sử dụng.</p><ul class=\"nav-list\"><li><a href=\"/\">Trang chủ</a></li><li><a href=\"/catalog/tat-ca/\">Danh mục</a></li></ul></div></footer></body></html>",
-        esc(doc.document.attribution()),
-        esc(doc.document.source_url())
-    )
-    .unwrap();
+fn end(h: &mut String, doc: Option<&VerifiedReaderDocument>) {
+    h.push_str("</main><footer><div class=\"wrap\"><p><strong>VietLawOpen</strong> · Công cụ tra cứu độc lập, không phải trang thông tin của cơ quan nhà nước, không cung cấp tư vấn pháp lý.</p>");
+    if let Some(doc) = doc {
+        write!(h, "<p>{}</p><p>Đối chiếu <a href=\"{}\">hồ sơ văn bản chính thức</a> trước khi sử dụng.</p>",
+            esc(doc.document.attribution()), esc(doc.document.source_url())).unwrap();
+    } else {
+        h.push_str("<p>Thông tin nguồn và liên kết đối chiếu được ghi tại từng văn bản.</p>");
+    }
+    h.push_str("<ul class=\"nav-list\"><li><a href=\"/\">Trang chủ</a></li><li><a href=\"/catalog/tat-ca/\">Danh mục</a></li></ul></div></footer></body></html>");
 }
 
-fn facets(h: &mut String, facet: Audience) {
+fn belongs(doc: &VerifiedReaderDocument, facet: Audience) -> bool {
+    facet == Audience::All || doc.audiences.contains(&facet)
+}
+
+fn facets(h: &mut String, docs: &[&VerifiedReaderDocument], facet: Audience) {
     h.push_str("<nav aria-label=\"Nhóm đối tượng\"><ul class=\"facet-list\">");
     for group in Audience::ALL {
         let current = if group == facet {
@@ -89,10 +101,11 @@ fn facets(h: &mut String, facet: Audience) {
         };
         write!(
             h,
-            "<li><a href=\"/catalog/{}/\"{}>{}</a></li>",
+            "<li><a href=\"/catalog/{}/\"{}>{} ({})</a></li>",
             group.slug(),
             current,
-            esc(group.label())
+            esc(group.label()),
+            docs.iter().filter(|doc| belongs(doc, group)).count()
         )
         .unwrap();
     }
@@ -104,13 +117,13 @@ fn source_link(h: &mut String, doc: &VerifiedReaderDocument, label: &str) {
         return;
     };
     // Source location is a reviewed label (e.g. "1, 2" or "PDF trang 13").
-    // Extract only the first physical page in the known 13-page PDF; never
+    // Extract only the first physical page in the reviewed PDF; never
     // construct a fragment from an unvalidated label or arbitrary URL.
     let first = label
         .split(|c: char| !c.is_ascii_digit())
         .find(|s| !s.is_empty())
         .and_then(|s| s.parse::<u32>().ok())
-        .filter(|&page| (1..=13).contains(&page));
+        .filter(|&page| (1..=doc.page_count).contains(&page));
     let url = if let Some(page) = first {
         format!("{}#page={page}", proof.signed_pdf_url)
     } else {
@@ -125,44 +138,69 @@ fn source_link(h: &mut String, doc: &VerifiedReaderDocument, label: &str) {
     .unwrap();
 }
 
-pub fn render_catalog(doc: &VerifiedReaderDocument, facet: Audience) -> String {
+pub fn render_catalog(docs: &[VerifiedReaderDocument], facet: Audience) -> String {
     let mut h = begin(facet.label());
+    let mut seen = BTreeSet::new();
+    let unique: Vec<_> = docs
+        .iter()
+        .filter(|doc| seen.insert(doc.document.text().doc_key.as_str()))
+        .collect();
     write!(
         &mut h,
-        "<p class=\"eyebrow\">Thư viện pháp luật Việt Nam · Bản tra cứu độc lập</p><h1>{}</h1><p>Đọc văn bản theo nhóm đối tượng. Danh mục chỉ hiển thị tài liệu đã được đưa vào bản tra cứu; chưa có tìm kiếm toàn văn trên toàn bộ hệ thống pháp luật.</p>",
+        "<p class=\"eyebrow\">Thư viện pháp luật Việt Nam · Bản tra cứu độc lập</p><h1>{}</h1><p>Đọc văn bản theo nhóm đối tượng. Danh mục chỉ hiển thị tài liệu đã được đưa vào bản tra cứu; không đại diện cho toàn bộ hệ thống pháp luật.</p>",
         esc(facet.label())
+    ).unwrap();
+    facets(&mut h, &unique, facet);
+    h.push_str(crate::search_view::render_search());
+    let selected: Vec<_> = unique
+        .into_iter()
+        .filter(|doc| belongs(doc, facet))
+        .collect();
+    write!(
+        &mut h,
+        "<p class=\"meta\">{} văn bản đã đưa vào bản tra cứu</p>",
+        selected.len()
     )
     .unwrap();
-    facets(&mut h, facet);
-    if facet == Audience::All || facet == doc.audience {
-        let d = doc.document.text();
-        h.push_str("<p class=\"meta\">1 văn bản đã đưa vào bản tra cứu</p>");
-        write!(
-            &mut h,
-            "<section class=\"card\" aria-labelledby=\"catalog-entry\"><p class=\"eyebrow\">Thông tư · {}</p><h2 id=\"catalog-entry\"><a href=\"{DOCUMENT_ROUTE}\">{}</a></h2><p class=\"meta\">{} · {}</p><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p><p>{}</p><p class=\"small\">Bản chữ đã đối chiếu; có chuẩn hóa ký tự và không tái tạo hình ảnh, bố cục gốc. Chưa có tóm tắt AI được kiểm chứng.</p><ul class=\"actions\"><li><a class=\"primary\" href=\"{DOCUMENT_ROUTE}\">Đọc văn bản</a></li><li><a href=\"{}\">Hồ sơ nguồn</a></li></ul></section>",
-            esc(&d.number),
-            esc(&d.title),
-            esc(&d.issuer),
-            esc(d.issued_on.as_deref().unwrap_or("Ngày ban hành chưa rõ")),
-            esc(&doc.coverage_note),
-            esc(doc.document.source_url())
-        )
-        .unwrap();
+    if selected.is_empty() {
+        h.push_str("<section class=\"panel\"><h2>Chưa có văn bản cho nhóm này</h2><p>Danh mục đang bổ sung nguồn đã được kiểm chứng. Không có kết quả ở đây không có nghĩa là lĩnh vực này không có văn bản pháp luật.</p><ul class=\"actions\"><li><a href=\"/catalog/tat-ca/\">Xem tất cả văn bản</a></li><li><a href=\"/\">Quay lại nguồn tra cứu</a></li></ul></section>");
     } else {
-        h.push_str("<section class=\"panel\"><h2>Chưa có văn bản cho nhóm này</h2><p class=\"meta\">0 văn bản đã đưa vào bản tra cứu</p><p>Danh mục đang bổ sung nguồn đã được kiểm chứng. Không có kết quả ở đây không có nghĩa là lĩnh vực này không có văn bản pháp luật.</p><ul class=\"actions\"><li><a href=\"/catalog/tat-ca/\">Xem tất cả văn bản</a></li><li><a href=\"/\">Quay lại nguồn tra cứu</a></li></ul></section>");
+        for (i, doc) in selected.iter().enumerate() {
+            let d = doc.document.text();
+            write!(&mut h,
+                "<section class=\"card\" aria-labelledby=\"catalog-entry-{i}\"><p class=\"eyebrow\">{} · {}</p><h2 id=\"catalog-entry-{i}\"><a href=\"{}\">{}</a></h2><p class=\"meta\">{} · {}</p><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p><p>{}</p><p class=\"small\">{}</p><p class=\"small\">Bản chữ đã đối chiếu; có chuẩn hóa ký tự và không tái tạo hình ảnh, bố cục gốc. Chưa có tóm tắt AI được kiểm chứng.</p><ul class=\"actions\"><li><a class=\"primary\" href=\"{}\">Đọc văn bản</a></li><li><a href=\"{}\">Hồ sơ nguồn</a></li></ul></section>",
+                esc(&doc.kind), esc(&d.number), esc(&doc.route), esc(&d.title), esc(&d.issuer),
+                esc(d.issued_on.as_deref().unwrap_or("Ngày ban hành chưa rõ")),
+                esc(&doc.coverage_note), esc(doc.document.attribution()),
+                esc(&doc.route), esc(doc.document.source_url())
+            ).unwrap();
+        }
     }
-    end(&mut h, doc);
+    end(&mut h, None);
     h
 }
 
 pub fn render_document(doc: &VerifiedReaderDocument) -> String {
     let d = doc.document.text();
     let mut h = begin(&d.title);
+    h.push_str("<nav aria-label=\"Đường dẫn\" class=\"small\"><a href=\"/catalog/tat-ca/\">Danh mục</a></nav>");
+    if !doc.audiences.is_empty() {
+        h.push_str("<nav aria-label=\"Nhóm đối tượng của văn bản\"><ul class=\"facet-list\">");
+        for audience in &doc.audiences {
+            write!(
+                &mut h,
+                "<li><a href=\"/catalog/{}/\">{}</a></li>",
+                audience.slug(),
+                esc(audience.label())
+            )
+            .unwrap();
+        }
+        h.push_str("</ul></nav>");
+    }
     write!(
         &mut h,
-        "<nav aria-label=\"Đường dẫn\" class=\"small\"><a href=\"/catalog/tat-ca/\">Danh mục</a> / <a href=\"/catalog/{}/\">{}</a></nav><p class=\"eyebrow\">Thông tư · {}</p><h1>{}</h1><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p><dl class=\"panel\"><dt>Cơ quan ban hành</dt><dd>{}</dd><dt>Số, ký hiệu</dt><dd>{}</dd><dt>Ngày ban hành</dt><dd>{}</dd><dt>Ngày hiệu lực được ghi nhận từ bản gốc</dt><dd>{} (không phải kết luận còn hiệu lực hiện nay)</dd></dl>",
-        doc.audience.slug(),
-        esc(doc.audience.label()),
+        "<p class=\"eyebrow\">{} · {}</p><h1>{}</h1><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p><dl class=\"panel\"><dt>Cơ quan ban hành</dt><dd>{}</dd><dt>Số, ký hiệu</dt><dd>{}</dd><dt>Ngày ban hành</dt><dd>{}</dd><dt>Ngày hiệu lực được ghi nhận từ bản gốc</dt><dd>{} (không phải kết luận còn hiệu lực hiện nay)</dd></dl>",
+        esc(&doc.kind),
         esc(&d.number),
         esc(&d.title),
         esc(&d.issuer),
@@ -244,6 +282,6 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> String {
         .unwrap();
     }
     h.push_str("</section>");
-    end(&mut h, doc);
+    end(&mut h, Some(doc));
     h
 }

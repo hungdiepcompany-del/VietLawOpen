@@ -1,0 +1,234 @@
+//! Static, source-bounded browser search. This module is not an intake gate;
+//! the caller must pass documents admitted by the reviewed reader registry.
+use crate::corpus::{CorpusDocument, hex_hash};
+use serde_json::json;
+use std::collections::BTreeSet;
+use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
+
+pub const SEARCH_SCRIPT: &str = include_str!("reader_search.js");
+const LIMIT: usize = 4 * 1024 * 1024;
+#[derive(Debug, PartialEq, Eq)]
+pub enum SearchViewError {
+    Admission,
+    Duplicate,
+    TooLarge,
+}
+fn valid_route(s: &str) -> bool {
+    let Some(rest) = s.strip_prefix("/documents/") else {
+        return false;
+    };
+    let slug = rest
+        .strip_suffix("/index.html")
+        .or_else(|| rest.strip_suffix('/'));
+    slug.is_some_and(|v| {
+        !v.is_empty()
+            && v.bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+    })
+}
+fn normal(s: &str) -> String {
+    s.nfc()
+        .collect::<String>()
+        .to_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+fn words(s: &str) -> Vec<String> {
+    s.split(|c: char| !c.is_alphanumeric() && !is_combining_mark(c))
+        .filter(|w| !w.is_empty())
+        .map(normal)
+        .collect()
+}
+fn fold(s: &str) -> String {
+    s.nfd()
+        .filter(|&c| !is_combining_mark(c))
+        .map(|c| if c == 'đ' { 'd' } else { c })
+        .collect()
+}
+fn tokens(s: &str) -> serde_json::Value {
+    let exact = words(s);
+    let folded: Vec<_> = exact.iter().map(|w| fold(w)).collect();
+    json!({"exact": exact,"folded":folded})
+}
+/// Registry must have already verified each document against an immutable allowlist.
+pub fn build_client_index(
+    release_id: &str,
+    docs: &[(&CorpusDocument, &str)],
+) -> Result<String, SearchViewError> {
+    if !hex_hash(release_id) || docs.is_empty() || docs.len() > 256 {
+        return Err(SearchViewError::Admission);
+    }
+    let mut seen = BTreeSet::new();
+    let mut routes = BTreeSet::new();
+    let mut rows = vec![];
+    for (doc, route) in docs {
+        let Some(p) = doc.source_proof() else {
+            return Err(SearchViewError::Admission);
+        };
+        if !valid_route(route) {
+            return Err(SearchViewError::Admission);
+        }
+        let d = doc.text();
+        if !seen.insert(&d.doc_key) || !routes.insert(*route) {
+            return Err(SearchViewError::Duplicate);
+        }
+        let sections: Vec<_> = d
+            .sections
+            .iter()
+            .map(|s| json!({"anchor":s.anchor,"text":s.text,"terms":tokens(&s.text)}))
+            .collect();
+        let row = json!({"doc_key":d.doc_key,"version_id":doc.version_hash(),"number":d.number,"title":d.title,"title_terms":tokens(&d.title),"issuer":d.issuer,"issuer_folded":fold(&normal(&d.issuer)),"issued_on":d.issued_on,"route":route,"source_url":doc.source_url(),"source_pdf":p.signed_pdf_url,"pdf_sha256":p.pdf_sha256,"current_status":"unknown","sections":sections});
+        rows.push(row);
+    }
+    let output = json!({"schema_version":1,"release_id":release_id,"rows":rows}).to_string();
+    if output.len() > LIMIT {
+        return Err(SearchViewError::TooLarge);
+    }
+    Ok(output)
+}
+pub fn render_search() -> &'static str {
+    r#"<section class="panel" aria-labelledby="doc-search-heading"><h2 id="doc-search-heading">Tìm văn bản</h2><p id="doc-search-help">Tìm trên toàn bộ văn bản đã đối chiếu nguồn, không chỉ nhóm đang mở. Có thể gõ tiếng Việt không dấu hoặc số hiệu đầy đủ. Ngày lọc là ngày ban hành, không phải ngày hiệu lực.</p><form id="doc-search" role="search" aria-describedby="doc-search-help"><fieldset disabled id="doc-search-controls"><label for="doc-search-q">Từ khóa hoặc số hiệu</label><br><input id="doc-search-q" type="search" maxlength="200" autocomplete="off"><br><label for="doc-search-issuer">Cơ quan ban hành (tên đầy đủ)</label><br><input id="doc-search-issuer" maxlength="200" autocomplete="off"><br><label for="doc-search-from">Từ ngày ban hành</label><br><input id="doc-search-from" type="date"><br><label for="doc-search-through">Đến ngày ban hành</label><br><input id="doc-search-through" type="date"><br><button type="submit">Tìm văn bản</button></fieldset></form><noscript><p>Tra cứu cần JavaScript. Bạn vẫn có thể đọc toàn bộ danh mục văn bản bên dưới.</p></noscript><p id="doc-search-status" role="status" aria-live="polite"></p><ol id="doc-search-results"></ol><button id="doc-search-more" type="button" hidden>Xem thêm kết quả</button><script src="/reader-search.js" defer></script></section>"#
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        real_reader::{APPROVED_DATA_SHA256, load_reviewed},
+        search::{Query, reviewed_index},
+    };
+    #[test]
+    fn reviewed_index_route_and_reference_vectors() {
+        let d = load_reviewed().unwrap();
+        let docs = [(&d.document, "/documents/tt-02-2025-tt-vpcp/")];
+        let index = build_client_index(APPROVED_DATA_SHA256, &docs).unwrap();
+        assert!(
+            build_client_index(APPROVED_DATA_SHA256, &[(&d.document, "//example.invalid/")])
+                .is_err()
+        );
+        assert!(build_client_index(APPROVED_DATA_SHA256, &[docs[0], docs[0]]).is_err());
+        assert!(render_search().contains("aria-live=\"polite\""));
+        let i = reviewed_index(&d).unwrap();
+        let cases = [
+            Query {
+                q: "02 /2025/ TT-VPCP",
+                ..Default::default()
+            },
+            Query {
+                q: "2/2025/TT-VPCP",
+                ..Default::default()
+            },
+            Query {
+                q: "hướng dẫn",
+                ..Default::default()
+            },
+            Query {
+                q: "Công báo điện tử",
+                ..Default::default()
+            },
+            Query {
+                q: "cong bao dien tu",
+                ..Default::default()
+            },
+            Query {
+                q: "phoi hop xu ly",
+                ..Default::default()
+            },
+            Query {
+                q: "khongcochuoinay",
+                ..Default::default()
+            },
+            Query {
+                issuer: "van phong chinh phu",
+                issued_from: Some("2025-09-05"),
+                issued_through: Some("2025-09-05"),
+                ..Default::default()
+            },
+            Query {
+                issued_through: Some("2025-09-04"),
+                ..Default::default()
+            },
+            Query::default(),
+        ];
+        let expected:Vec<_>=cases.iter().map(|q|{
+            let result=i.search(q.clone(),None).unwrap();
+            json!({"filters":{"q":q.q,"issuer":q.issuer,"from":q.issued_from,"through":q.issued_through},"guidance":result.needs_query,"hits":result.hits.iter().map(|h|json!({"doc_key":h.doc_key,"rank":h.matched as u8,"anchor":h.anchor,"snippet":h.snippet,"current_status":"unknown"})).collect::<Vec<_>>()})
+        }).collect();
+        if let Some(path) = std::env::var_os("VIETLAW_SEARCH_VECTORS") {
+            std::fs::write(path,json!({"index":serde_json::from_str::<serde_json::Value>(&index).unwrap(),"cases":expected}).to_string()).unwrap();
+        }
+    }
+    #[test]
+    fn four_source_reference_parity_vectors() {
+        let docs = crate::real_reader::load_registry().unwrap();
+        let refs: Vec<_> = docs
+            .iter()
+            .map(|d| (&d.document, d.route.as_str()))
+            .collect();
+        let index = build_client_index(&crate::real_reader::release_id(), &refs).unwrap();
+        let i = crate::search::reviewed_registry_index(&docs).unwrap();
+        let cases = [
+            Query {
+                q: "110/2025/UBTVQH15",
+                ..Default::default()
+            },
+            Query {
+                q: "43/2024/QH15",
+                ..Default::default()
+            },
+            Query {
+                q: "76/2024/NĐ-CP",
+                ..Default::default()
+            },
+            Query {
+                q: "02/2025/TT-VPCP",
+                ..Default::default()
+            },
+            Query {
+                q: "giam tru gia canh",
+                ..Default::default()
+            },
+            Query {
+                q: "dat dai",
+                ..Default::default()
+            },
+            Query {
+                q: "tro giup xa hoi",
+                ..Default::default()
+            },
+            Query {
+                q: "người phụ thuộc",
+                ..Default::default()
+            },
+            Query {
+                q: "cong bao dien tu",
+                ..Default::default()
+            },
+            Query {
+                issued_from: Some("2025-01-01"),
+                ..Default::default()
+            },
+            Query {
+                issuer: "quoc hoi",
+                issued_through: Some("2024-12-31"),
+                ..Default::default()
+            },
+            Query {
+                q: "zzzkhongcotimthay",
+                ..Default::default()
+            },
+            Query::default(),
+        ];
+        let expected:Vec<_>=cases.iter().map(|q|{
+            let result=i.search(q.clone(),None).unwrap();
+            json!({"filters":{"q":q.q,"issuer":q.issuer,"from":q.issued_from,"through":q.issued_through},"guidance":result.needs_query,"hits":result.hits.iter().map(|h|json!({"doc_key":h.doc_key,"rank":h.matched as u8,"anchor":h.anchor,"snippet":h.snippet,"current_status":"unknown"})).collect::<Vec<_>>()})
+        }).collect();
+        assert_eq!(expected[0]["hits"][0]["doc_key"], "chinhphu:215927");
+        assert_eq!(expected[1]["hits"][0]["doc_key"], "chinhphu:211201");
+        assert_eq!(expected[2]["hits"][0]["doc_key"], "chinhphu:210543");
+        if let Some(path) = std::env::var_os("VIETLAW_MULTI_SEARCH_VECTORS") {
+            std::fs::write(path,json!({"index":serde_json::from_str::<serde_json::Value>(&index).unwrap(),"cases":expected}).to_string()).unwrap();
+        }
+    }
+}

@@ -27,3 +27,7 @@ Bộ UI UX Pro Max trong .agents/skills giữ giấy phép riêng của Next Lev
 ### Bản đọc thử văn bản thật đầu tiên (nhánh riêng)
 
 Chạy `cargo run --release --locked --offline --example build_reader -- /thu-muc-moi` để tạo 9 trang tĩnh độc lập. Đọc TT 02/2025/TT-VPCP ngay trong VietLawOpen, với 41 mục văn bản và phụ lục chữ chuẩn hóa, nguồn PDF, caveat và trạng thái chưa xác minh. Chưa có AI thật hoặc tra cứu toàn bộ kho. [Checkpoint](docs/checkpoints/FIRST-REAL-READER.md). Trang mặc định và Firebase live chưa thay đổi.
+
+### Bản thử nghiệm 4 văn bản + tìm kiếm tại hệ thống
+
+Cùng lệnh build_reader (thư mục mới) tạo 12 trang HTML, JS và JSON chỉ mục cùng nguồn. Có 4 văn bản chính thức đã đối chiếu, 7 nhóm chủ đề và tra cứu tại trình duyệt theo từ khóa/số hiệu/cơ quan/ngày ban hành. Không gửi truy vấn, chưa kết luận hiệu lực hiện thời hay có tóm tắt AI. Với preview tìm kiếm, dùng cấu hình riêng `firebase.reader-preview.json`, không thay live config. [Checkpoint](docs/checkpoints/MULTI-READER-SEARCH.md).

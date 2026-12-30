@@ -155,6 +155,21 @@ pub fn reviewed_index(
         &BTreeMap::from([(d.text().doc_key.clone(), d.version_hash().to_owned())]),
     )
 }
+pub fn reviewed_registry_index(
+    docs: &[crate::real_reader::VerifiedReaderDocument],
+) -> Result<Index<'_>, SearchError> {
+    let allowed = BTreeMap::from_iter(docs.iter().map(|d| {
+        (
+            d.document.text().doc_key.clone(),
+            d.document.version_hash().to_owned(),
+        )
+    }));
+    build_index(
+        &crate::real_reader::release_id(),
+        docs.iter().map(|d| &d.document),
+        &allowed,
+    )
+}
 // Private machinery: unreviewed callers cannot self-admit a structurally valid candidate.
 fn build_index<'a>(
     release: &str,

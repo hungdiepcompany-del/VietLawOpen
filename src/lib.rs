@@ -1,4 +1,4 @@
-//! Offline synthetic P1 core. Legal publication and live source fetching are not provided.
+//! Offline Rust core and source-reviewed static reader preview. No live source fetching or legal-status claims.
 pub mod audience;
 pub mod corpus;
 pub mod document_view;
@@ -8,6 +8,7 @@ pub mod persistence;
 pub mod reader_view;
 pub mod real_reader;
 pub mod search;
+pub mod search_view;
 pub mod snapshot;
 pub mod snapshot_model;
 pub mod summary;
