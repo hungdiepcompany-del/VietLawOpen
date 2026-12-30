@@ -89,6 +89,20 @@ fn approved_provincial(key: &str, proof: &OfficialSourceProof) -> bool {
         && official(&proof.reuse_basis_url)
         && proof.attribution_terms_url == KH_RECORD
 }
+// One separately reviewed government portal alias/record. Not a host-wide grant.
+const TT130_RECORD: &str = "https://chinhphu.vn/default.aspx?docid=193144&pageid=27160";
+const TT130_PDF: &str = "https://datafiles.chinhphu.vn/cpp/files/vbpq/2018/03/130-btc.signed.pdf";
+const TT130_SHA: &str = "70790a410002cc3b9f1ad1c40e3ab448d658a54e81da9a7e0172342a2a711a41";
+fn approved_tt130_alias(key: &str, proof: &OfficialSourceProof) -> bool {
+    key == "chinhphu:193144"
+        && proof.portal_url == TT130_RECORD
+        && proof.signed_pdf_url == TT130_PDF
+        && proof.pdf_sha256 == TT130_SHA
+        && proof.attribution == "Nguồn: Cục Thông tin và Truyền thông Chính phủ (www.chinhphu.vn)"
+        && proof.reuse_basis_url
+            == "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/160-vbhn-vpqh.signed.pdf#page=14"
+        && proof.attribution_terms_url == TT130_RECORD
+}
 fn validate(doc: &DocumentText) -> Result<(), CorpusError> {
     let (n, k) = doc
         .doc_key
@@ -157,6 +171,8 @@ impl CorpusDocument {
         validate(&text)?;
         let source_allowed = if text.doc_key.starts_with("congbaokhanhhoa:") {
             approved_provincial(&text.doc_key, proof)
+        } else if text.doc_key == "chinhphu:193144" {
+            approved_tt130_alias(&text.doc_key, proof)
         } else {
             [
                 &proof.portal_url,

@@ -173,7 +173,7 @@ mod tests {
         }
     }
     #[test]
-    fn nine_source_reference_parity_vectors() {
+    fn ten_source_reference_parity_vectors() {
         let docs = crate::real_reader::load_registry().unwrap();
         let refs: Vec<_> = docs
             .iter()
@@ -232,6 +232,14 @@ mod tests {
             },
             Query {
                 q: "le phi dang ky doanh nghiep",
+                ..Default::default()
+            },
+            Query {
+                q: "130/2017/TT-BTC",
+                ..Default::default()
+            },
+            Query {
+                q: "mien le phi dang ky doanh nghiep",
                 ..Default::default()
             },
             Query {

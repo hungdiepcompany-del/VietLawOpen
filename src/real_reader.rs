@@ -31,9 +31,10 @@ struct Spec {
     slug: &'static str,
     kind: &'static str,
     pages: u32,
+    reviewed_blank_pages: &'static [u32],
     sections: usize,
 }
-const SPECS: [Spec; 9] = [
+const SPECS: [Spec; 10] = [
     Spec {
         data: TT_DATA,
         sha: APPROVED_DATA_SHA256,
@@ -48,6 +49,7 @@ const SPECS: [Spec; 9] = [
         slug: "tt-02-2025-tt-vpcp",
         kind: "Thông tư",
         pages: 13,
+        reviewed_blank_pages: &[],
         sections: 41,
     },
     Spec {
@@ -64,6 +66,7 @@ const SPECS: [Spec; 9] = [
         slug: "nq-110-2025-ubtvqh15",
         kind: "Nghị quyết",
         pages: 1,
+        reviewed_blank_pages: &[],
         sections: 4,
     },
     Spec {
@@ -80,6 +83,7 @@ const SPECS: [Spec; 9] = [
         slug: "luat-43-2024-qh15",
         kind: "Luật",
         pages: 2,
+        reviewed_blank_pages: &[],
         sections: 7,
     },
     Spec {
@@ -96,6 +100,7 @@ const SPECS: [Spec; 9] = [
         slug: "nghi-dinh-76-2024-nd-cp",
         kind: "Nghị định",
         pages: 3,
+        reviewed_blank_pages: &[],
         sections: 6,
     },
     Spec {
@@ -112,6 +117,7 @@ const SPECS: [Spec; 9] = [
         slug: "tt-25-2025-tt-bnv",
         kind: "Thông tư",
         pages: 2,
+        reviewed_blank_pages: &[],
         sections: 5,
     },
     Spec {
@@ -128,6 +134,7 @@ const SPECS: [Spec; 9] = [
         slug: "nq-204-2025-qh15",
         kind: "Nghị quyết",
         pages: 1,
+        reviewed_blank_pages: &[],
         sections: 4,
     },
     Spec {
@@ -144,6 +151,7 @@ const SPECS: [Spec; 9] = [
         slug: "tt-37-2026-tt-bnv",
         kind: "Thông tư",
         pages: 3,
+        reviewed_blank_pages: &[],
         sections: 5,
     },
     Spec {
@@ -160,6 +168,7 @@ const SPECS: [Spec; 9] = [
         slug: "kh-03-2026-nq-hdnd",
         kind: "Nghị quyết",
         pages: 3,
+        reviewed_blank_pages: &[],
         sections: 5,
     },
     Spec {
@@ -176,7 +185,25 @@ const SPECS: [Spec; 9] = [
         slug: "tt-47-2019-tt-btc",
         kind: "Thông tư",
         pages: 5,
+        reviewed_blank_pages: &[],
         sections: 12,
+    },
+    Spec {
+        data: include_str!("../data/approved/tt-130-2017-tt-btc.json"),
+        sha: "cbe05ef892628a9a68a767f71428643669fa175fc8cf791d566d5dfe0fba626e",
+        pdf: "https://datafiles.chinhphu.vn/cpp/files/vbpq/2018/03/130-btc.signed.pdf",
+        portal: "https://chinhphu.vn/default.aspx?docid=193144&pageid=27160",
+        pdf_sha: "70790a410002cc3b9f1ad1c40e3ab448d658a54e81da9a7e0172342a2a711a41",
+        key: "chinhphu:193144",
+        number: "130/2017/TT-BTC",
+        issuer: "Bộ Tài chính",
+        date: "2017-12-04",
+        start: "2018-01-20",
+        slug: "tt-130-2017-tt-btc",
+        kind: "Thông tư",
+        pages: 4,
+        reviewed_blank_pages: &[4],
+        sections: 6,
     },
 ];
 #[derive(Deserialize)]
@@ -334,6 +361,16 @@ fn load_exact(spec: &Spec, input: &str) -> Result<VerifiedReaderDocument, Corpus
             .join(", ");
         location.insert(section.anchor.clone(), format!("Trang PDF {label}"));
     }
+    // Blank pages must be individually reviewed and pinned in the exact Spec;
+    // never attribute text to a blank page or silently skip another page.
+    let blank: BTreeSet<_> = spec.reviewed_blank_pages.iter().copied().collect();
+    if blank.len() != spec.reviewed_blank_pages.len()
+        || blank.iter().any(|p| !(1..=spec.pages).contains(p))
+        || !pages.is_disjoint(&blank)
+    {
+        return Err(CorpusError("invalid reviewed blank page coverage"));
+    }
+    pages.extend(blank);
     if pages != (1..=spec.pages).collect() {
         return Err(CorpusError("missing pages"));
     }
@@ -502,19 +539,34 @@ mod tests {
         );
         assert!(load_exact(&SPECS[0], &TT_DATA.replace("2025-09-05", "2017-03-31")).is_err());
         let docs = load_registry().unwrap();
-        assert_eq!(docs.len(), 9);
+        assert_eq!(docs.len(), 10);
         assert_eq!(
             docs.iter()
                 .map(|d| d.document.text().sections.len())
                 .sum::<usize>(),
-            89
+            95
         );
+    }
+    #[test]
+    fn historical_source_blank_page_is_explicit_and_never_attributed_text() {
+        let spec = SPECS.iter().find(|s| s.key == "chinhphu:193144").unwrap();
+        assert_eq!(spec.reviewed_blank_pages, &[4]);
+        let d = load_exact(spec, spec.data).unwrap();
+        assert_eq!(d.page_count, 4);
+        assert!(d.coverage_note.contains("trang 4 trắng"));
+        assert!(d.location.values().all(|loc| !loc.ends_with("4")));
+        // A changed page mapping is not the reviewed exact bytes.
+        let mut changed: serde_json::Value = serde_json::from_str(spec.data).unwrap();
+        changed["source_locations"]["signature"]["pdf_pages"] = serde_json::json!([4]);
+        let bad = serde_json::to_string(&changed).unwrap();
+        assert_ne!(bad, spec.data);
+        assert!(load_exact(spec, &bad).is_err());
     }
     #[test]
     fn output_reader_has_all_anchors_and_caveats() {
         let docs = load_registry().unwrap();
         let p = pages().unwrap();
-        assert_eq!(p.len(), 19);
+        assert_eq!(p.len(), 20);
         for d in docs {
             let h = &p[&format!("{}index.html", d.route.trim_start_matches('/'))];
             for s in &d.document.text().sections {
@@ -533,7 +585,7 @@ mod tests {
             assert!(!h.contains("<img"));
         }
         let index: serde_json::Value = serde_json::from_str(&p["search-index.json"]).unwrap();
-        assert_eq!(index["rows"].as_array().unwrap().len(), 9);
+        assert_eq!(index["rows"].as_array().unwrap().len(), 10);
         for row in index["rows"].as_array().unwrap() {
             let route = row["route"].as_str().unwrap();
             assert!(p.contains_key(&format!("{}index.html", route.trim_start_matches('/'))));
@@ -564,7 +616,7 @@ mod tests {
         let x = build_reader(&a).unwrap();
         let y = build_reader(&b).unwrap();
         assert_eq!(x, y);
-        assert_eq!(x.len(), 19);
+        assert_eq!(x.len(), 20);
         for f in &x {
             assert_eq!(
                 sha256(&fs::read(a.join(&f.relative_path)).unwrap()),

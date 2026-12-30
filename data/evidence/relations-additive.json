@@ -21,6 +21,11 @@
       "key": "congbaokhanhhoa:23058",
       "record_sha256": "9377f1004161a3f89c9034a4c58f843106a6c8f3cd4ddfec25244d642aa41668",
       "status": "unknown"
+    },
+    {
+      "key": "chinhphu:197642",
+      "record_sha256": "31972bf2693a37c5a76c5c26d261c1714b9b64310cc4b9e051112122edb708ac",
+      "status": "unknown"
     }
   ],
   "relations": [
@@ -562,6 +567,33 @@
       "stated_end_inclusive": null,
       "jurisdiction": "tỉnh Khánh Hòa",
       "qualification": "Bãi bỏ quy định được nêu, không khẳng định bãi bỏ toàn bộ văn bản. Chưa có liên kết văn bản gốc đã xác minh, không suy diễn tình trạng hiện tại.",
+      "reviewed_on": "2026-12-30",
+      "current_target_status": "unknown",
+      "checked_through": null
+    },
+    {
+      "source_doc_key": "chinhphu:197642",
+      "source_number": "47/2019/TT-BTC",
+      "source_anchor": "d8-k2",
+      "source_exact_quote_field": "text",
+      "source_clause_registered": true,
+      "exact_quote": "2. Bãi bỏ Thông tư số 215/2016/TT-BTC ngày 10 tháng 11 năm 2016 của Bộ trưởng Bộ Tài chính quy định mức thu, chế độ thu, nộp, quản lý, sử dụng phí cung cấp thông tin doanh nghiệp, lệ phí đăng ký doanh nghiệp và Thông tư số 130/2017/TT-BTC ngày 04 tháng 12 năm 2017 sửa đổi, bổ sung một số điều của Thông tư số 215/2016/TT-BTC ngày 10 tháng 11 năm 2016 của Bộ trưởng Bộ Tài chính.",
+      "source_pdf": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/08/47-btc.signed.pdf",
+      "source_portal": "https://vanban.chinhphu.vn/?docid=197642&pageid=27160",
+      "source_pdf_sha256": "b44a90765d7b8cbea1294299701a4a6337959d3605e5506203f2c7ef89b2c73f",
+      "source_pdf_pages": [
+        4
+      ],
+      "target_number": "130/2017/TT-BTC",
+      "target_document_key": "chinhphu:193144",
+      "target_verified_official_url": "https://chinhphu.vn/default.aspx?docid=193144&pageid=27160",
+      "target_issuer": "Bộ Tài chính",
+      "relation": "express_ends_effect",
+      "target_scope": "Thông tư số 130/2017/TT-BTC được nêu tại khoản 2 Điều 8",
+      "stated_event_on": "2019-09-20",
+      "stated_end_inclusive": null,
+      "jurisdiction": "national instrument; scope limited to stated provisions",
+      "qualification": "Khoản 2 Điều 8 ghi bãi bỏ văn bản này; khoản 1 ghi ngày bắt đầu của Thông tư 47/2019/TT-BTC. Đây là thông tin lịch sử từ nguồn, không xác nhận mức thu hoặc tình trạng hiệu lực hiện tại.",
       "reviewed_on": "2026-12-30",
       "current_target_status": "unknown",
       "checked_through": null

@@ -13,12 +13,13 @@ use std::{
 };
 
 const DATA: &str = include_str!("../data/evidence/relations-additive.json");
-const DATA_SHA: &str = "cbe3456de20ef22af63e80b1feabd352ea322f42d8c7d40e29b4ed1b762c635b";
-const SOURCES: [&str; 4] = [
+const DATA_SHA: &str = "e406e2a5636a555a215321b4a6eacc3990ab9db1e661e5e37005e843278aa1b9";
+const SOURCES: [&str; 5] = [
     include_str!("../data/approved/tt-25-2025-tt-bnv.json"),
     include_str!("../data/approved/nq-204-2025-qh15.json"),
     include_str!("../data/approved/tt-37-2026-tt-bnv.json"),
     include_str!("../data/approved/kh-03-2026-nq-hdnd.json"),
+    include_str!("../data/approved/tt-47-2019-tt-btc.json"),
 ];
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd)]
@@ -31,6 +32,8 @@ enum Relation {
     Reference,
     #[serde(rename = "express_partial_repeal")]
     PartialRepeal,
+    #[serde(rename = "express_ends_effect")]
+    Cessation,
 }
 impl Relation {
     fn label(self) -> &'static str {
@@ -40,6 +43,7 @@ impl Relation {
                 "Quy định áp dụng có thời hạn trong phạm vi xác định (không phải sửa đổi toàn bộ văn bản)"
             }
             Self::Reference => "Chỉ viện dẫn quy định (không phải sửa đổi hoặc bãi bỏ)",
+            Self::Cessation => "Nguồn ghi bãi bỏ văn bản được nêu (quan hệ lịch sử)",
             Self::PartialRepeal => {
                 "Quy định bãi bỏ một phần (không khẳng định bãi bỏ toàn bộ văn bản)"
             }
@@ -114,7 +118,8 @@ struct Clause {
     scope_id: String,
 }
 /// Direct target links independently observed during candidate review (portal
-/// aliases and original official PDFs are exact). No local route is generated.
+/// aliases and original official PDFs are exact). A local route is used only
+/// for the independently admitted TT130 target.
 fn target_link(e: &Evidence) -> Result<Option<&str>, CorpusError> {
     let expected = match e.target_number.as_str() {
         "28/2021/TT-BLĐTBXH" => (
@@ -152,6 +157,11 @@ fn target_link(e: &Evidence) -> Result<Option<&str>, CorpusError> {
                 "https://congbaokhanhhoa.gov.vn/Portals/0/FileVanBans/13_2025_NQ_H%C4%90ND.signed.pdf#page=1",
             ),
             "HĐND tỉnh Khánh Hòa",
+        ),
+        "130/2017/TT-BTC" => (
+            Some("chinhphu:193144"),
+            Some("https://chinhphu.vn/default.aspx?docid=193144&pageid=27160"),
+            "Bộ Tài chính",
         ),
         "05/2021/NQ-HĐND" => (None, None, "HĐND tỉnh Khánh Hòa"),
         "17/2020/NQ-HĐND" => (None, None, "HĐND tỉnh Ninh Thuận"),
@@ -287,6 +297,14 @@ fn validate(e: &Evidence, r: &Record) -> Result<(), CorpusError> {
                             e.target_number.as_str(),
                             "45/2019/QH14" | "52/2026/QH16"
                         ))) => {}
+        "chinhphu:197642"
+            if e.relation == Relation::Cessation
+                && e.target_number == "130/2017/TT-BTC"
+                && e.source_anchor == "d8-k2"
+                && e.stated_event_on == "2019-09-20"
+                && e.exact_quote.starts_with("2. Bãi bỏ ")
+                && e.exact_quote
+                    .contains("Thông tư số 130/2017/TT-BTC ngày 04 tháng 12 năm 2017") => {}
         "congbaokhanhhoa:23058"
             if e.jurisdiction == "tỉnh Khánh Hòa"
                 && ((e.relation == Relation::PartialRepeal
@@ -326,9 +344,9 @@ fn load(data: &str, sources: &[&str]) -> Result<(Store, BTreeMap<String, Record>
         serde_json::from_str(data).map_err(|_| CorpusError("additive relation schema"))?;
     if store.schema_version != 1
         || store.kind != "reviewed_directional_source_statements"
-        || store.sources.len() != 4
-        || store.relations.len() != 19
-        || sources.len() != 4
+        || store.sources.len() != 5
+        || store.relations.len() != 20
+        || sources.len() != 5
         || store.note.trim().is_empty()
     {
         return Err(CorpusError("additive relation coverage"));
@@ -374,6 +392,7 @@ fn load(data: &str, sources: &[&str]) -> Result<(Store, BTreeMap<String, Record>
             ("chinhphu:214209", 1),
             ("chinhphu:220948", 14),
             ("congbaokhanhhoa:23058", 3),
+            ("chinhphu:197642", 1),
         ])
     {
         return Err(CorpusError("additive relation source counts"));
@@ -427,7 +446,32 @@ pub fn render_additive_relations(doc: &VerifiedReaderDocument) -> Result<String,
         )
         .unwrap();
         if let Some(url) = target_link(e)? {
-            write!(h," <a href=\"{}\">Nguồn chính thức của văn bản được dẫn chiếu</a> (chưa có bản chữ tại đây).",esc(url)).unwrap();
+            write!(
+                h,
+                " <a href=\"{}\">Nguồn chính thức của văn bản được dẫn chiếu</a>.",
+                esc(url)
+            )
+            .unwrap();
+            if e.target_document_key.as_deref() == Some("chinhphu:193144") {
+                // Verify admitted registry target rather than inventing a reader route.
+                let target = crate::real_reader::load_registry()?
+                    .into_iter()
+                    .find(|d| d.document.text().doc_key == "chinhphu:193144")
+                    .ok_or(CorpusError("reviewed historical target missing"))?;
+                if target.document.source_url() != url
+                    || target.document.text().number != e.target_number
+                {
+                    return Err(CorpusError("reviewed historical target changed"));
+                }
+                write!(
+                    h,
+                    " <a href=\"{}\">Đọc văn bản lịch sử đã đối chiếu</a>.",
+                    esc(&target.route)
+                )
+                .unwrap();
+            } else {
+                h.push_str(" (chưa có bản chữ tại đây).");
+            }
         } else {
             h.push_str(" Chưa xác minh được liên kết nguồn riêng của văn bản được dẫn chiếu.");
         }
@@ -454,7 +498,10 @@ mod tests {
                 d.document.text().doc_key.as_str(),
                 h.matches("<li>").count(),
             );
-            assert!(h.contains("không xác nhận hiệu lực hiện tại") && !h.contains("/documents/"));
+            assert!(h.contains("không xác nhận hiệu lực hiện tại"));
+            if d.document.text().doc_key != "chinhphu:197642" {
+                assert!(!h.contains("/documents/"));
+            }
             match d.document.text().doc_key.as_str() {
                 "chinhphu:214209" => {
                     assert!(h.contains("2026-12-31") && h.contains("không phải sửa đổi toàn bộ"))
@@ -469,10 +516,15 @@ mod tests {
                         && h.matches("Chưa xác minh được liên kết").count() == 2
                         && h.contains("không khẳng định bãi bỏ toàn bộ")
                 ),
+                "chinhphu:197642" => assert!(
+                    h.contains("2019-09-20")
+                        && h.contains("/documents/tt-130-2017-tt-btc/")
+                        && h.contains("quan hệ lịch sử")
+                ),
                 _ => assert!(h.contains("Điểm e khoản 2 Điều 5")),
             }
         }
-        assert_eq!(counts.values().sum::<usize>(), 19);
+        assert_eq!(counts.values().sum::<usize>(), 20);
     }
     #[test]
     fn mutation_rejected_for_data_record_clauses_urls_and_scope() {

@@ -146,3 +146,24 @@ fn provincial_source_gate_is_exactly_one_reviewed_record() {
     other_text.doc_key = "congbaokhanhhoa:23059".into();
     assert!(CorpusDocument::official_intake(other_text, &proof).is_err());
 }
+
+#[test]
+fn central_portal_alias_is_exactly_one_reviewed_record() {
+    let raw: serde_json::Value =
+        serde_json::from_str(include_str!("../data/approved/tt-130-2017-tt-btc.json")).unwrap();
+    let text: DocumentText = serde_json::from_value(raw["document"].clone()).unwrap();
+    let proof: OfficialSourceProof = serde_json::from_value(raw["source_proof"].clone()).unwrap();
+    assert!(CorpusDocument::official_intake(text.clone(), &proof).is_ok());
+    let mut other = proof.clone();
+    other.portal_url = other.portal_url.replace("193144", "193145");
+    assert!(CorpusDocument::official_intake(text.clone(), &other).is_err());
+    let mut other = proof.clone();
+    other.pdf_sha256 = "0".repeat(64);
+    assert!(CorpusDocument::official_intake(text.clone(), &other).is_err());
+    let mut other = proof.clone();
+    other.attribution = "Nguồn khác".into();
+    assert!(CorpusDocument::official_intake(text.clone(), &other).is_err());
+    let mut other_text = text;
+    other_text.doc_key = "chinhphu:193145".into();
+    assert!(CorpusDocument::official_intake(other_text, &proof).is_err());
+}
