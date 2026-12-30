@@ -38,17 +38,17 @@ const ReaderSearch = (() => {
     return {source_component:p.component,source_pdf:p.source_pdf,pdf_sha256:p.pdf_sha256,physical_pages:sec?sec.physical_pages:[]};
   }
   function search(index,filters){
-    const raw=filters.q||"", issuer=filters.issuer||"", from=filters.from||"", through=filters.through||"";
-    if([...raw].length>200||[...issuer].length>200)throw Error("Từ khóa tối đa 200 ký tự.");
+    const kind=filters.kind||"", raw=filters.q||"", issuer=filters.issuer||"", from=filters.from||"", through=filters.through||"";
+    if([...raw].length>200||[...issuer].length>200||[...kind].length>200)throw Error("Từ khóa tối đa 200 ký tự.");
     if((from&&!date(from))||(through&&!date(through))||(from&&through&&from>through))throw Error("Khoảng ngày không hợp lệ.");
     const q=norm(raw), exact=words(q), folded=exact.map(fold), af=fold(norm(issuer)), n=number(q);
     if(exact.length>12)throw Error("Tối đa 12 từ.");
     if(q&&!exact.length)throw Error("Nhập từ khóa hợp lệ.");
-    if(!q&&!af&&!from&&!through)return {guidance:true,hits:[]};
+    if(!q&&!af&&!from&&!through&&!kind)return {guidance:true,hits:[]};
     const hits=[];
     for(const d of index.rows){
       if(!route(d.route)||d.current_status!=="unknown")continue;
-      if((af&&d.issuer_folded!==af)||(from&&(!d.issued_on||d.issued_on<from))||(through&&(!d.issued_on||d.issued_on>through)))continue;
+      if((kind&&d.kind!==kind)||(af&&d.issuer_folded!==af)||(from&&(!d.issued_on||d.issued_on<from))||(through&&(!d.issued_on||d.issued_on>through)))continue;
       let rank=0,s=0,matched=null;
       if(n!==null){if(number(d.number)!==n)continue;}
       else if(!exact.length)rank=5;
@@ -85,7 +85,7 @@ const ReaderSearch = (() => {
     const actual=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
     if(actual!==expectedHash)throw Error("digest");
     const v=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
-    if(v.schema_version!==1||v.release_id!==release||!Array.isArray(v.rows)||!v.rows.length||v.rows.length>256)throw Error("schema");
+    if(v.schema_version!==2||v.release_id!==release||!Array.isArray(v.rows)||!v.rows.length||v.rows.length>256||v.rows.some(d=>!d||typeof d.kind!=="string"||!d.kind||d.kind.length>200))throw Error("schema");
     return v;
   }
   function mount(){
@@ -107,12 +107,13 @@ const ReaderSearch = (() => {
     form.addEventListener("submit",ev=>{
       ev.preventDefault();list.replaceChildren();more.hidden=true;shown=0;hits=[];
       if(!index)return;
-      try{const ans=search(index,{q:get("q").value,issuer:get("issuer").value,from:get("from").value,through:get("through").value});hits=ans.hits;
+      try{const ans=search(index,{kind:get("kind").value,q:get("q").value,issuer:get("issuer").value,from:get("from").value,through:get("through").value});hits=ans.hits;
         if(ans.guidance){status.textContent="Nhập từ khóa hoặc chọn bộ lọc.";return;}show();
       }catch(e){status.textContent=e.message;}
     });
     status.textContent="Đang tải chỉ mục văn bản…";
     fetch("/search-index.json",{credentials:"same-origin",redirect:"error"}).then(r=>loadIndex(r,form.dataset.release,form.dataset.indexSha)).then(v=>{
+      for(const k of [...new Set(v.rows.map(d=>d.kind))].sort()){const opt=document.createElement("option");opt.value=k;opt.textContent=k;get("kind").appendChild(opt);}
       index=v;get("controls").disabled=false;status.textContent="Nhập từ khóa hoặc chọn bộ lọc.";
     }).catch(()=>{status.textContent="Không tải hoặc xác minh được chỉ mục. Bạn vẫn có thể đọc danh mục văn bản bên dưới.";});
   }

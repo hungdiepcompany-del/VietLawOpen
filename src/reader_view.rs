@@ -65,12 +65,12 @@ details{min-width:0}
 .search-options[open]{border-top:1px solid var(--line);padding-top:8px}
 .search-options[open] .search-filters{padding-block:4px 8px}
 .catalog-note{max-width:76ch}
-#doc-search-controls input,#doc-search-controls button,#doc-search-more{font:inherit;min-height:44px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 12px;color:var(--ink);background:#fff}
+#doc-search-controls input,#doc-search-controls select,#doc-search-controls button,#doc-search-more{font:inherit;min-height:44px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 12px;color:var(--ink);background:#fff}
 #doc-search-controls button,#doc-search-more{background:var(--link);border-color:var(--link);color:#fff;font-weight:700;cursor:pointer}
 #doc-search-controls:disabled{opacity:.6}
-#doc-search-controls input:focus-visible,#doc-search-controls button:focus-visible,#doc-search-more:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#doc-search-controls input:focus-visible,#doc-search-controls select:focus-visible,#doc-search-controls button:focus-visible,#doc-search-more:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 #doc-search-results li{border-top:1px solid var(--line);padding-block:12px}
-@media(min-width:768px){.search-main{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}.search-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px}}
+@media(min-width:768px){.search-main{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}.search-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 code{overflow-wrap:anywhere;word-break:break-all;font:inherit}
 footer{border-top:1px solid var(--line);padding-block:20px;background:#fff;font-size:.95rem}
 footer p{margin-bottom:8px}
@@ -81,10 +81,10 @@ footer p{margin-bottom:8px}
 
 // Exact CSS bytes, independently verified on every static build. Shared asset
 // avoids repeating the full stylesheet in each legal text/catalog HTML.
-pub const STYLE_SHA256: &str = "15fd15a9a2545371aca863a6ea4edbd0a7fad3148d14761cebe853e4782ae640";
+pub const STYLE_SHA256: &str = "270c7d5b8737e347aaee4932ad85094cebaa7d56a5d5398f79bf8eb1fdf14497";
 pub const STYLE_PATH: &str =
-    "reader-style-15fd15a9a2545371aca863a6ea4edbd0a7fad3148d14761cebe853e4782ae640.css";
-const STYLE_SRI: &str = "sha256-Ff0VqaJUU3GsqGOm6k7b0Kf60xSNFHYc6+hT5Hgq5kA=";
+    "reader-style-270c7d5b8737e347aaee4932ad85094cebaa7d56a5d5398f79bf8eb1fdf14497.css";
+const STYLE_SRI: &str = "sha256-Jwx9W4c340eq7kkyrYUJTOuqfVal1TmPeb+Osf3xRJc=";
 
 fn begin(title: &str) -> String {
     format!(
@@ -220,7 +220,7 @@ pub fn render_catalog(
     if selected.is_empty() {
         h.push_str("<section class=\"panel\"><h2>Chưa có văn bản cho nhóm này</h2><p>Danh mục đang bổ sung nguồn đã được kiểm chứng. Không có kết quả ở đây không có nghĩa là lĩnh vực này không có văn bản pháp luật.</p><ul class=\"actions\"><li><a href=\"/catalog/tat-ca/\">Xem tất cả văn bản</a></li><li><a href=\"/\">Quay lại nguồn tra cứu</a></li></ul></section>");
     } else {
-        for (i, doc) in selected.iter().enumerate() {
+        for doc in selected {
             let d = doc.document.text();
             let mut scoped_notice = crate::source_status_events::render_notice(doc, true)?;
             scoped_notice.push_str(&crate::hue_source_relations::render_notice(doc, true)?);
@@ -229,13 +229,29 @@ pub fn render_catalog(
             } else if d.doc_key == "chinhphu:175351" {
                 scoped_notice.push_str("<p class=\"small\">Bản gốc lịch sử năm 2014. <a href=\"/documents/vbhn-121-2025-vpqh/\">Đọc riêng văn bản hợp nhất 27/08/2025</a>.</p>");
             }
+            // Dedicated version/jurisdiction notices already explain the scope on these
+            // cards. The full normalization note remains in each linked reader.
+            if scoped_notice.is_empty() {
+                write!(&mut scoped_notice, "<p>{}</p>", esc(&doc.coverage_note)).unwrap();
+            }
+            if matches!(d.doc_key.as_str(), "chinhphu:219043" | "chinhphu:220948")
+                && let Some(start) = &d.stated_effective_on
+            {
+                write!(
+                    &mut scoped_notice,
+                    "<p>Mốc bắt đầu ghi trong văn bản: {}.</p>",
+                    esc(start)
+                )
+                .unwrap();
+            }
+            // The heading is the primary read link. Link the exact attribution directly
+            // to the official record, instead of repeating the same links in an action bar.
             write!(&mut h,
-                "<section class=\"card\" aria-labelledby=\"catalog-entry-{i}\"><p class=\"eyebrow\">{} · {}</p><h2 id=\"catalog-entry-{i}\"><a href=\"{}\">{}</a></h2><p class=\"meta\">{} · {}</p><p><span class=\"badge\">Hiệu lực hiện tại: Chưa xác minh</span></p>{}<p>{}</p><p class=\"small\">{}</p><ul class=\"actions\"><li><a class=\"primary\" href=\"{}\">Đọc văn bản</a></li><li><a href=\"{}\">Hồ sơ nguồn</a></li></ul></section>",
-                esc(&doc.kind), esc(&d.number), esc(&doc.route), esc(&d.title), esc(&d.issuer),
+                r#"<article class="card"><h2><a href="{}">{}</a></h2><p>{} · {} · {} · {} · Hiệu lực hiện tại: Chưa xác minh.</p>{}<p><a class="source-page" href="{}">Hồ sơ · {}</a></p></article>"#,
+                esc(&doc.route), esc(&d.title), esc(&doc.kind), esc(&d.number), esc(&d.issuer),
                 esc(d.issued_on.as_deref().unwrap_or("Ngày ban hành chưa rõ")),
-                scoped_notice,
-                esc(&doc.coverage_note), esc(doc.document.attribution()),
-                esc(&doc.route), esc(doc.document.source_url())
+                scoped_notice, esc(doc.document.source_url()),
+                esc(doc.document.attribution())
             ).unwrap();
         }
     }

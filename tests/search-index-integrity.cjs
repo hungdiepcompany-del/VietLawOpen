@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const {createHash}=require("node:crypto");
 const {loadIndex}=require("../src/reader_search.js");
 const release="a".repeat(64),digest=b=>createHash("sha256").update(b).digest("hex");
-const fixture=Buffer.from(JSON.stringify({schema_version:1,release_id:release,rows:[{doc_key:"demo-only"}]}));
+const fixture=Buffer.from(JSON.stringify({schema_version:2,release_id:release,rows:[{doc_key:"demo-only",kind:"Luật"}]}));
 test("exact bytes and release bound before search",async()=>{
  const v=await loadIndex(new Response(fixture),release,digest(fixture));assert.equal(v.release_id,release);
  await assert.rejects(loadIndex(new Response(fixture),"b".repeat(64),digest(fixture)),/schema/);
@@ -18,6 +18,9 @@ test("oversized streamed or declared content rejected and stream cancelled",asyn
 });
 test("invalid UTF-8, empty index and HTTP failure fail closed",async()=>{
  const invalid=Uint8Array.of(0xff);await assert.rejects(loadIndex(new Response(invalid),release,digest(invalid)));
- const empty=Buffer.from(JSON.stringify({schema_version:1,release_id:release,rows:[]}));await assert.rejects(loadIndex(new Response(empty),release,digest(empty)),/schema/);
+ for(const payload of [{schema_version:1,release_id:release,rows:[{kind:"Luật"}]},{schema_version:2,release_id:release,rows:[{}]}]){
+   const b=Buffer.from(JSON.stringify(payload));await assert.rejects(loadIndex(new Response(b),release,digest(b)),/schema/);
+ }
+ const empty=Buffer.from(JSON.stringify({schema_version:2,release_id:release,rows:[]}));await assert.rejects(loadIndex(new Response(empty),release,digest(empty)),/schema/);
  await assert.rejects(loadIndex(new Response(fixture,{status:503}),release,digest(fixture)),/index/);
 });

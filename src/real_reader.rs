@@ -768,12 +768,8 @@ pub fn release_id() -> String {
 }
 pub fn pages() -> Result<BTreeMap<String, String>, CorpusError> {
     let docs = load_registry()?;
-    let pairs: Vec<_> = docs
-        .iter()
-        .map(|d| (&d.document, d.route.as_str()))
-        .collect();
     let release = release_id();
-    let index = crate::search_view::build_client_index(&release, &pairs)
+    let index = crate::search_view::build_registry_client_index(&release, &docs)
         .map_err(|_| CorpusError("search index generation failed"))?;
     let index_sha = sha256(index.as_bytes());
     let mut out = BTreeMap::new();

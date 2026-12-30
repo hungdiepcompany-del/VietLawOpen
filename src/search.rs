@@ -60,12 +60,14 @@ pub enum SearchError {
 #[derive(Default, Clone, Debug)]
 pub struct Query<'a> {
     pub q: &'a str,
+    pub kind: &'a str,
     pub issuer: &'a str,
     pub issued_from: Option<&'a str>,
     pub issued_through: Option<&'a str>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 struct QueryKey {
+    kind: String,
     q: String,
     issuer: String,
     from: Option<String>,
@@ -130,6 +132,7 @@ impl Terms {
     }
 }
 struct Row<'a> {
+    kind: Option<&'a str>,
     doc: &'a CorpusDocument,
     issuer: String,
     title: Vec<String>,
@@ -151,7 +154,7 @@ pub fn reviewed_index(
     let d = &doc.document;
     build_index(
         crate::real_reader::APPROVED_DATA_SHA256,
-        [d],
+        [(d, Some(doc.kind.as_str()))],
         &BTreeMap::from([(d.text().doc_key.clone(), d.version_hash().to_owned())]),
     )
 }
@@ -166,14 +169,14 @@ pub fn reviewed_registry_index(
     }));
     build_index(
         &crate::real_reader::release_id(),
-        docs.iter().map(|d| &d.document),
+        docs.iter().map(|d| (&d.document, Some(d.kind.as_str()))),
         &allowed,
     )
 }
 // Private machinery: unreviewed callers cannot self-admit a structurally valid candidate.
 fn build_index<'a>(
     release: &str,
-    docs: impl IntoIterator<Item = &'a CorpusDocument>,
+    docs: impl IntoIterator<Item = (&'a CorpusDocument, Option<&'a str>)>,
     allowed: &BTreeMap<String, String>,
 ) -> Result<Index<'a>, SearchError> {
     if !hex_hash(release) {
@@ -186,7 +189,7 @@ fn build_index<'a>(
         post: BTreeMap::new(),
     };
     let mut seen = BTreeSet::new();
-    for doc in docs {
+    for (doc, kind) in docs {
         let d = doc.text();
         if !doc.requires_source_review()
             || allowed.get(&d.doc_key).map(String::as_str) != Some(doc.version_hash())
@@ -209,6 +212,7 @@ fn build_index<'a>(
             }
         }
         i.rows.push(Row {
+            kind,
             doc,
             issuer: fold(&normal(&d.issuer)),
             title_folded: title.iter().map(|s| fold(s)).collect(),
@@ -244,7 +248,10 @@ impl<'a> Index<'a> {
         query: Query<'_>,
         cursor: Option<&Cursor>,
     ) -> Result<Page<'a>, SearchError> {
-        if query.q.chars().count() > 200 || query.issuer.chars().count() > 200 {
+        if query.q.chars().count() > 200
+            || query.issuer.chars().count() > 200
+            || query.kind.chars().count() > 200
+        {
             return Err(SearchError::QueryTooLong);
         }
         if [query.issued_from, query.issued_through]
@@ -256,6 +263,7 @@ impl<'a> Index<'a> {
             return Err(SearchError::InvalidDate);
         }
         let key = QueryKey {
+            kind: query.kind.to_owned(),
             q: normal(query.q),
             issuer: fold(&normal(query.issuer)),
             from: query.issued_from.map(str::to_owned),
@@ -274,6 +282,7 @@ impl<'a> Index<'a> {
         }
         let needs_query = key.q.is_empty()
             && key.issuer.is_empty()
+            && key.kind.is_empty()
             && key.from.is_none()
             && key.through.is_none();
         let mut page = Page {
@@ -311,7 +320,8 @@ impl<'a> Index<'a> {
         for id in candidates {
             let r = &self.rows[id];
             let d = r.doc.text();
-            if (!key.issuer.is_empty() && key.issuer != r.issuer)
+            if (!key.kind.is_empty() && r.kind != Some(key.kind.as_str()))
+                || (!key.issuer.is_empty() && key.issuer != r.issuer)
                 || query
                     .issued_from
                     .is_some_and(|v| d.issued_on.as_deref().is_none_or(|x| x < v))
@@ -470,6 +480,7 @@ mod tests {
         let i = reviewed_index(&doc).unwrap();
         assert!(i.search(query(""), None).unwrap().needs_query);
         let f = Query {
+            kind: "",
             q: "",
             issuer: "van phong chinh phu",
             issued_from: Some("2025-09-05"),
@@ -512,7 +523,11 @@ mod tests {
             SearchError::QueryTooLong
         );
         assert!(matches!(
-            build_index(APPROVED_DATA_SHA256, [&doc.document], &BTreeMap::new()),
+            build_index(
+                APPROVED_DATA_SHA256,
+                [(&doc.document, None)],
+                &BTreeMap::new()
+            ),
             Err(SearchError::WrongAdmission)
         ));
     }
@@ -581,8 +596,8 @@ mod tests {
         let doc = intake(text.clone()).unwrap();
 
         let allowed = BTreeMap::from([(text.doc_key.clone(), doc.version_hash().to_owned())]);
-        assert!(build_index(&pin, [&doc], &BTreeMap::new()).is_err());
-        let index = build_index(&pin, [&doc], &allowed).unwrap();
+        assert!(build_index(&pin, [(&doc, None)], &BTreeMap::new()).is_err());
+        let index = build_index(&pin, [(&doc, None)], &allowed).unwrap();
         for (q, j, a) in [
             ("01/SYN", 0, None),
             ("Fixture", 0, None),

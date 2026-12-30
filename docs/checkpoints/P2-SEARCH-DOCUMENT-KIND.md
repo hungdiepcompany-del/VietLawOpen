@@ -1,0 +1,7 @@
+# P2: filter by reviewed document type
+
+Base: c7ae04cdd3d4c5d13f23fb41923b57244801efc8. Implements the kind field in SEARCH.md using only the reviewed registry's kind; never guess from a document number, heading or AI. The labelled “Loại văn bản” select lists distinct values actually present in the verified release. With the current 15 documents these are Luật, Nghị quyết, Nghị định, Thông tư and Văn bản hợp nhất. The empty option keeps all types. A specific type combines with keyword, issuer and issuance date via AND; it is not an effective-status or historical-law filter. Missing kind cannot match a selected type. Changing type invalidates a Rust cursor; browser submissions restart results. No changes to sources, rankings/page size, inference, or hosted previews.
+
+The hash-checked published search index now uses schema 2 and requires a nonempty kind in each row; an obsolete or incomplete index is rejected, while catalog reading remains available. Browser options use textContent and only the same-origin index. A corpus-only test fixture does not assign a kind.
+
+Offline validation: Rust 1.101.0, cargo test --locked --offline --lib search_view::tests (2 passed), actual 15-document Rust/JS parity (44 queries, including the sole 121/VBHN-VPQH under Văn bản hợp nhất and its exclusion under Luật), and 3 Node index integrity tests passed. All-target locked offline Clippy with -D warnings passed. No browser visual, production deployment or broader release acceptance claimed.

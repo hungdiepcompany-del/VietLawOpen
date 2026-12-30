@@ -1,6 +1,6 @@
 # VietLawOpen
 
-Mục tiêu: tra cứu và đọc toàn văn pháp luật Việt Nam được kiểm chứng ngay trên VietLawOpen, tóm tắt AI theo chứng cứ, miễn phí và không cần tài khoản. Bản đầu là danh mục nguồn chính thức. Tìm kiếm nội bộ, cập nhật theo giờ và AI vẫn đang ở giai đoạn thiết kế.
+Mục tiêu: tra cứu và đọc toàn văn pháp luật Việt Nam được kiểm chứng ngay trên VietLawOpen, tóm tắt AI theo chứng cứ, miễn phí và không cần tài khoản. Bản thử trên nhánh phát triển có 15 văn bản chính thức được đối chiếu, đọc toàn văn và tìm kiếm tại trình duyệt. Thu thập theo giờ và AI thật chưa được bật.
 
 ## Chạy thử
 
@@ -65,3 +65,8 @@ Chạy riêng `cargo run --locked --offline --example source_queue -- /duong-dan
 ### So sánh riêng nguồn hai PDF của NĐ301
 
 Công cụ ngoại tuyến v2 `cargo run --locked --offline --example source_bundle_queue -- /duong-dan-rieng/nd301-comparison.json` dùng biên nhận cả văn bản chính **và** phụ lục của nguồn đã được duyệt, đối chiếu đúng bản ghim riêng từng PDF; kết quả chỉ là bằng chứng so sánh, không xác nhận hiệu lực hay tự nhập phiên bản mới. V1 vẫn không nhận nguồn nhiều PDF, không mở thu thập tự động. [Checkpoint NĐ301 v2](docs/checkpoints/ND301-V2-MANUAL-QUEUE.md).
+
+
+### Bộ lọc loại văn bản và trang danh mục nhẹ hơn
+
+Bản phát triển thêm loại văn bản từ metadata đã duyệt (Luật, Nghị quyết, Nghị định, Thông tư, Văn bản hợp nhất), kết hợp với từ khóa, cơ quan và ngày ban hành. Trang đầu đủ 15 văn bản/450 mục/7 nhóm còn 18.739 byte HTML trước nén; chưa xác minh hiệu lực hiện hành. [Checkpoint bộ lọc](docs/checkpoints/P2-SEARCH-DOCUMENT-KIND.md) · [Checkpoint dung lượng và tích hợp](docs/checkpoints/CATALOG-INITIAL-HTML-BUDGET.md). Chưa triển khai bản mới, AI và thu thập tự động vẫn tắt.
