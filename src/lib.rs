@@ -33,3 +33,5 @@ pub mod hue_source_relations;
 pub mod source_bundle_queue;
 
 pub mod source_discovery;
+
+pub mod combined_classification;
