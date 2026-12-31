@@ -71,11 +71,11 @@ export async function dispatchOnceWithJournal({ directory, attemptId, pinSha256,
       const response = await transport();
       metadata = await validateReceipt(response);
       // Never persist arbitrary receipt fields, exception text, bodies, or headers.
-      const keys = ['kind', 'httpStatus', 'status', 'reservation_exists', 'reserved_project_neurons', 'outcome'];
+      const keys = ['kind', 'httpStatus', 'status', 'reservation_exists', 'reserved_project_neurons', 'outcome', 'reason'];
       if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata) || Object.keys(metadata).length !== keys.length ||
           !keys.every(k => Object.hasOwn(metadata, k))) throw Error('INVALID_RECEIPT');
-      const { kind, httpStatus, status, reservation_exists, reserved_project_neurons, outcome } = metadata;
-      const statusMetadata = { status, reservation_exists, reserved_project_neurons, outcome };
+      const { kind, httpStatus, status, reservation_exists, reserved_project_neurons, outcome, reason } = metadata;
+      const statusMetadata = { status, reservation_exists, reserved_project_neurons, outcome, reason };
       if (kind !== 'STATUS_ONLY' || httpStatus !== 200 || !validReceiptStatus(statusMetadata)) throw Error('INVALID_RECEIPT');
       const safe = { receiptKind: kind, httpStatus, ...statusMetadata };
       await append('RECEIPT_VALIDATED', safe);

@@ -239,12 +239,14 @@ export function createHandler(admitted = ADMITTED) {
         const body=await readBody(request,256);
         if(!exactReceiptQuery(body))return reply(400,{status:"InvalidRequest"});
         if(!receiptActive(b,Date.now())||!env.QUOTA?.get||!env.QUOTA?.idFromName)return reply(200,unknownReceipt());
-        const stub=env.QUOTA.get(env.QUOTA.idFromName("vietlawopen"));
         try{
+          const stub=env.QUOTA.get(env.QUOTA.idFromName("vietlawopen"));
           const r=await stub.fetch(new Request("https://quota.internal/receipt",{method:"POST",headers:{"content-type":"application/json","x-vietlaw-receipt-signature":sig},body}));
-          const value=r.ok?await r.json():null;
-          return reply(200,receiptActive(b,Date.now())&&validReceiptStatus(value)?value:unknownReceipt());
-        }catch{return reply(200,unknownReceipt());}
+          if(!receiptActive(b,Date.now()))return reply(200,unknownReceipt("EXPIRED_OR_UNAVAILABLE"));
+          if(!r.ok)return reply(200,unknownReceipt([401,403].includes(r.status)?"DO_AUTH_OR_BINDING_INVALID":"DO_RESPONSE_INVALID"));
+          let value;try{value=await r.json();}catch{return reply(200,unknownReceipt("DO_RESPONSE_INVALID"));}
+          return reply(200,!receiptActive(b,Date.now())?unknownReceipt("EXPIRED_OR_UNAVAILABLE"):validReceiptStatus(value)?value:unknownReceipt("DO_RESPONSE_INVALID"));
+        }catch{return reply(200,unknownReceipt("EXPIRED_OR_UNAVAILABLE"));}
       }
       if (url.search || request.method !== "POST" ||
           !["/summarize", "/admin/proof"].includes(url.pathname)) {

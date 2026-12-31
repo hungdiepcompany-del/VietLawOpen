@@ -22,7 +22,7 @@ const fixture = async (t) => {
   return directory;
 };
 const options = directory => ({ directory, attemptId, pinSha256, preflight: async () => true,
-  transport: async () => ({}), validateReceipt: async () => ({ kind: 'STATUS_ONLY', httpStatus: 200, status: 'Unknown', reservation_exists: null, reserved_project_neurons: null, outcome: null }) });
+  transport: async () => ({}), validateReceipt: async () => ({ kind: 'STATUS_ONLY', httpStatus: 200, status: 'Unknown', reservation_exists: null, reserved_project_neurons: null, outcome: null, reason: 'EXPIRED_OR_UNAVAILABLE' }) });
 
 await test('exclusive, durable started marker before injected I/O; sanitize receipt; never replay', async t => {
   const directory = await fixture(t);
@@ -31,7 +31,7 @@ await test('exclusive, durable started marker before injected I/O; sanitize rece
     calls++;
     assert.deepEqual((await phases(directory)).map(x => x.phase), ['READY', 'REQUEST_STARTED']);
     return { raw: 'SYNTHETIC_SENSITIVE_RAW' };
-  }, validateReceipt: async () => ({ kind: 'STATUS_ONLY', httpStatus: 200, status: 'Finished', reservation_exists: true, reserved_project_neurons: 160, outcome: 'success' }) };
+  }, validateReceipt: async () => ({ kind: 'STATUS_ONLY', httpStatus: 200, status: 'Finished', reservation_exists: true, reserved_project_neurons: 160, outcome: 'success', reason: null }) };
   assert.equal((await dispatchOnceWithJournal(dispatch)).phase, 'RECEIPT_VALIDATED');
   await assert.rejects(dispatchOnceWithJournal(dispatch), /JOURNAL_CREATE_HOLD/);
   assert.equal(calls, 1);
@@ -42,7 +42,7 @@ await test('exclusive, durable started marker before injected I/O; sanitize rece
   assert.equal(records[2].reserved_project_neurons, 160);
   assert.equal(records[2].outcome, 'success');
   assert.equal((await readFile(journal(directory), 'utf8')).includes('SYNTHETIC_SENSITIVE_RAW'), false);
-  assert.deepEqual(Object.keys(records[2]).sort(), ['attemptId','httpStatus','phase','pinSha256','receiptKind','utc','status','reservation_exists','reserved_project_neurons','outcome'].sort());
+  assert.deepEqual(Object.keys(records[2]).sort(), ['attemptId','httpStatus','phase','pinSha256','receiptKind','utc','status','reservation_exists','reserved_project_neurons','outcome','reason'].sort());
   for (const record of records) {
     assert.equal(record.attemptId, attemptId); assert.equal(record.pinSha256, pinSha256);
     assert.equal(new Date(record.utc).toISOString(), record.utc);
@@ -87,8 +87,10 @@ await test('abrupt child process exit before tool result leaves started marker a
 
 await test('unexpected fields or contradictory status never create a validated record', async t => {
   for (const metadata of [
-    { kind: 'STATUS_ONLY', httpStatus: 200, status: 'NoClaim', reservation_exists: false, reserved_project_neurons: null, outcome: null, unexpected: 'SYNTHETIC_RAW' },
-    { kind: 'STATUS_ONLY', httpStatus: 200, status: 'Finished', reservation_exists: false, reserved_project_neurons: null, outcome: 'success' },
+    { kind: 'STATUS_ONLY', httpStatus: 200, status: 'NoClaim', reservation_exists: false, reserved_project_neurons: null, outcome: null, reason: null, unexpected: 'SYNTHETIC_RAW' },
+    { kind: 'STATUS_ONLY', httpStatus: 200, status: 'Finished', reservation_exists: false, reserved_project_neurons: null, outcome: 'success', reason: null },
+    { kind: 'STATUS_ONLY', httpStatus: 200, status: 'Unknown', reservation_exists: null, reserved_project_neurons: null, outcome: null, reason:'SYNTHETIC_RAW' },
+    { kind: 'STATUS_ONLY', httpStatus: 200, status: 'NoClaim', reservation_exists: false, reserved_project_neurons: null, outcome: null, reason:'QUERY_ERROR' },
   ]) {
     const directory = await fixture(t);
     await assert.rejects(dispatchOnceWithJournal({ ...options(directory), validateReceipt: async () => metadata }), /REQUEST_OR_RECEIPT_UNCONFIRMED_NO_RETRY/);
@@ -101,13 +103,13 @@ await test('terminal bounded status persisted before abrupt loss of tool output'
   const directory = await fixture(t);
   const source = `import {dispatchOnceWithJournal} from ${JSON.stringify(new URL('./one-shot-caller-journal.mjs', import.meta.url).href)};
     await dispatchOnceWithJournal({directory:${JSON.stringify(directory)},attemptId:${JSON.stringify(attemptId)},pinSha256:${JSON.stringify(pinSha256)},
-      preflight:()=>true,transport:()=>({}),validateReceipt:()=>({kind:'STATUS_ONLY',httpStatus:200,status:'ReservedPending',reservation_exists:true,reserved_project_neurons:160,outcome:null})});process.exit(76);`;
+      preflight:()=>true,transport:()=>({}),validateReceipt:()=>({kind:'STATUS_ONLY',httpStatus:200,status:'Unknown',reservation_exists:null,reserved_project_neurons:null,outcome:null,reason:'SINGLETON_ABSENT_RESERVATION_SCHEMA_MATCHED'})});process.exit(76);`;
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', source], { encoding: 'utf8', timeout: 10000 });
   assert.equal(result.status, 76);
   const records = await phases(directory);
   assert.deepEqual(records.map(x => x.phase), ['READY','REQUEST_STARTED','RECEIPT_VALIDATED']);
-  const { status, reservation_exists, reserved_project_neurons, outcome } = records[2];
-  assert.deepEqual({ status, reservation_exists, reserved_project_neurons, outcome }, { status:'ReservedPending', reservation_exists:true, reserved_project_neurons:160,outcome:null });
+  const { status, reservation_exists, reserved_project_neurons, outcome, reason } = records[2];
+  assert.deepEqual({ status, reservation_exists, reserved_project_neurons, outcome, reason }, { status:'Unknown', reservation_exists:null, reserved_project_neurons:null,outcome:null,reason:'SINGLETON_ABSENT_RESERVATION_SCHEMA_MATCHED' });
   let calls = 0;
   await assert.rejects(dispatchOnceWithJournal({ ...options(directory), transport: async () => {calls++;} }), /JOURNAL_CREATE_HOLD/);
   assert.equal(calls, 0);

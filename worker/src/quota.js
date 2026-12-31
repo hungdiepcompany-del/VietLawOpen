@@ -204,7 +204,7 @@ export class Quota {
         if(!receiptActive(b,Date.now()))return response(200,unknownReceipt());
         const result=lookupHistoricalReceipt(this.sql,Date.now());
         return response(200,receiptActive(b,Date.now())?result:unknownReceipt());
-      }catch{return response(200,unknownReceipt());}
+      }catch{return response(200,unknownReceipt("DO_RESPONSE_INVALID"));}
     }
     if (url.origin!=="https://quota.internal" || url.search || request.method!=="POST") return deny(404,"not found");
     if (!["/reserve","/reserve-one-shot","/finish","/proof"].includes(url.pathname)) return deny(404,"not found");

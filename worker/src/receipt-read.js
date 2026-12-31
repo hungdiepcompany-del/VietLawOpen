@@ -54,13 +54,19 @@ export async function verifyReceiptBinding(b,signature,now){
 }
 export const QUERY=JSON.stringify({one_shot_id:TARGET.one_shot_id,prior_binding_sha256:TARGET.prior_binding_sha256});
 export function exactReceiptQuery(raw){return raw===QUERY;}
-function status(status,reservation_exists=null,reserved_project_neurons=null,outcome=null){
-  return {status,reservation_exists,reserved_project_neurons,outcome};
+const UNKNOWN_REASONS=new Set([
+  "SINGLETON_ABSENT_RESERVATION_SCHEMA_MATCHED","EXPECTED_SCHEMA_ABSENT","EXPECTED_SCHEMA_MISMATCH",
+  "QUERY_ERROR","ROW_INCONSISTENT","PREEXISTING_RESERVATION","DO_AUTH_OR_BINDING_INVALID",
+  "DO_RESPONSE_INVALID","EXPIRED_OR_UNAVAILABLE",
+]);
+function status(status,reservation_exists=null,reserved_project_neurons=null,outcome=null,reason=null){
+  return {status,reservation_exists,reserved_project_neurons,outcome,reason};
 }
-export const unknownReceipt=()=>status("Unknown");
+export const unknownReceipt=(reason="EXPIRED_OR_UNAVAILABLE")=>status("Unknown",null,null,null,UNKNOWN_REASONS.has(reason)?reason:"DO_RESPONSE_INVALID");
 export function validReceiptStatus(o){
-  if(!exact(o,["status","reservation_exists","reserved_project_neurons","outcome"]))return false;
-  if(o.status==="Unknown")return o.reservation_exists===null&&o.reserved_project_neurons===null&&o.outcome===null;
+  if(!exact(o,["status","reservation_exists","reserved_project_neurons","outcome","reason"]))return false;
+  if(o.status==="Unknown")return o.reservation_exists===null&&o.reserved_project_neurons===null&&o.outcome===null&&UNKNOWN_REASONS.has(o.reason);
+  if(o.reason!==null)return false;
   if(["NoClaim","ClaimedNoReservation"].includes(o.status))return o.reservation_exists===false&&o.reserved_project_neurons===null&&o.outcome===null;
   if(o.reservation_exists!==true||o.reserved_project_neurons!==160)return false;
   return (o.status==="ReservedPending"&&o.outcome===null)||(o.status==="Finished"&&OUTCOMES.has(o.outcome));
@@ -70,24 +76,32 @@ export function validReceiptStatus(o){
 const CLAIM_SCHEMA="CREATE TABLE one_shot_claim (id TEXT PRIMARY KEY, binding_sha256 TEXT NOT NULL, claimed_ms INTEGER NOT NULL)";
 const RESERVATION_SCHEMA="CREATE TABLE reservation (id TEXT PRIMARY KEY, day TEXT NOT NULL, source_sha256 TEXT NOT NULL, prompt_sha256 TEXT NOT NULL, reserved_ms INTEGER NOT NULL, finished_ms INTEGER, outcome TEXT CHECK(outcome IS NULL OR outcome IN ('success','authorization','rate','quota','uncertain')), UNIQUE(source_sha256,prompt_sha256))";
 const normalize=s=>typeof s==="string"?s.replace(/\s+/g," ").trim().replace(/^CREATE TABLE IF NOT EXISTS /i,"CREATE TABLE ").replace(/\( /g,"(").replace(/ ,/g,",").replace(/ \)/g,")"):"";
+function exactHistoricalReservation(r,now) {
+  return r.id===TARGET.prompt_sha256&&r.source_sha256===TARGET.source_sha256&&r.prompt_sha256===TARGET.prompt_sha256&&
+    Number.isSafeInteger(r.reserved_ms)&&r.reserved_ms>=0&&r.reserved_ms<=now&&r.day===new Date(r.reserved_ms).toISOString().slice(0,10)&&
+    ((r.finished_ms===null&&r.outcome===null)||(Number.isSafeInteger(r.finished_ms)&&r.finished_ms>=r.reserved_ms&&r.finished_ms<=now&&OUTCOMES.has(r.outcome)));
+}
 export function lookupHistoricalReceipt(sql,now){
   try{
-    if(!Number.isSafeInteger(now)||now<END)return unknownReceipt();
+    if(!Number.isSafeInteger(now)||now<END)return unknownReceipt("EXPIRED_OR_UNAVAILABLE");
     const schema=sql.exec("SELECT name,type,sql FROM sqlite_master WHERE name IN ('one_shot_claim','reservation') ORDER BY name").toArray();
-    if(schema.length!==2||schema[0].name!=="one_shot_claim"||schema[1].name!=="reservation"||
-       schema.some(x=>x.type!=="table")||normalize(schema[0].sql)!==normalize(CLAIM_SCHEMA)||normalize(schema[1].sql)!==normalize(RESERVATION_SCHEMA))return unknownReceipt();
-    const claims=sql.exec("SELECT binding_sha256,claimed_ms FROM one_shot_claim WHERE id=? LIMIT 2",TARGET.one_shot_id).toArray();
+    const singleton=schema.find(x=>x.name==="one_shot_claim"),reservation=schema.find(x=>x.name==="reservation");
+    if(schema.length!==Number(!!singleton)+Number(!!reservation)||
+       (singleton&&(singleton.type!=="table"||normalize(singleton.sql)!==normalize(CLAIM_SCHEMA)))||
+       (reservation&&(reservation.type!=="table"||normalize(reservation.sql)!==normalize(RESERVATION_SCHEMA))))return unknownReceipt("EXPECTED_SCHEMA_MISMATCH");
+    if(!reservation)return unknownReceipt("EXPECTED_SCHEMA_ABSENT");
     const reservations=sql.exec("SELECT id,day,source_sha256,prompt_sha256,reserved_ms,finished_ms,outcome FROM reservation WHERE id=? OR (source_sha256=? AND prompt_sha256=?) LIMIT 2",TARGET.prompt_sha256,TARGET.source_sha256,TARGET.prompt_sha256).toArray();
-    if(claims.length>1||reservations.length>1)return unknownReceipt();
-    if(!claims.length)return reservations.length?unknownReceipt():status("NoClaim",false);
+    if(reservations.length>1||(reservations.length===1&&!exactHistoricalReservation(reservations[0],now)))return unknownReceipt("ROW_INCONSISTENT");
+    if(!singleton)return unknownReceipt(reservations.length?"PREEXISTING_RESERVATION":"SINGLETON_ABSENT_RESERVATION_SCHEMA_MATCHED");
+    const claims=sql.exec("SELECT binding_sha256,claimed_ms FROM one_shot_claim WHERE id=? LIMIT 2",TARGET.one_shot_id).toArray();
+    if(claims.length>1)return unknownReceipt("ROW_INCONSISTENT");
+    if(!claims.length)return reservations.length?unknownReceipt("PREEXISTING_RESERVATION"):status("NoClaim",false);
     const c=claims[0];
-    if(c.binding_sha256!==TARGET.prior_binding_sha256||!Number.isSafeInteger(c.claimed_ms)||c.claimed_ms<START||c.claimed_ms>=END)return unknownReceipt();
+    if(c.binding_sha256!==TARGET.prior_binding_sha256||!Number.isSafeInteger(c.claimed_ms)||c.claimed_ms<START||c.claimed_ms>=END)return unknownReceipt("ROW_INCONSISTENT");
     if(!reservations.length)return status("ClaimedNoReservation",false);
     const r=reservations[0];
-    if(r.id!==TARGET.prompt_sha256||r.source_sha256!==TARGET.source_sha256||r.prompt_sha256!==TARGET.prompt_sha256||
-      r.reserved_ms!==c.claimed_ms||r.day!=="2026-12-31")return unknownReceipt();
-    if(r.finished_ms===null&&r.outcome===null)return status("ReservedPending",true,160);
-    if(Number.isSafeInteger(r.finished_ms)&&r.finished_ms>=r.reserved_ms&&r.finished_ms<=now&&OUTCOMES.has(r.outcome))return status("Finished",true,160,r.outcome);
-    return unknownReceipt();
-  }catch{return unknownReceipt();}
+    if(r.reserved_ms!==c.claimed_ms||r.day!=="2026-12-31")return unknownReceipt("ROW_INCONSISTENT");
+    if(r.finished_ms===null)return status("ReservedPending",true,160);
+    return status("Finished",true,160,r.outcome);
+  }catch{return unknownReceipt("QUERY_ERROR");}
 }
