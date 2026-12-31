@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "fixture_only": true,
+  "authority_as_of": "2026-12-31",
+  "scope": "temporary_nq204_reduction_only",
+  "audience": "accounting-tax",
+  "existing_document": {
+    "doc_key": "chinhphu:214209",
+    "number": "204/2025/QH15",
+    "issued_on": "2025-06-17",
+    "record_sha256": "c80ff1e85eb706d93760438886a2b0faaf7aafea97575c0d5e6992c4a7713608",
+    "pdf_sha256": "a90d18a8c64d77e4818d3f79ee80a944e18c24024b932f74750f8a391c769630",
+    "anchor_scope": "d1-k1",
+    "date_anchor": "d2",
+    "current_legal_status": "unknown"
+  },
+  "verified_sources": [
+    {
+      "kind": "normative",
+      "id": "chinhphu:214209",
+      "number": "204/2025/QH15",
+      "issued_on": "2025-06-17",
+      "scope": "Điều 1 khoản 1; Điều 2",
+      "url": "https://vanban.chinhphu.vn/?classid=1&docid=214209&pageid=27160",
+      "pdf": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/204-qh15.signed.pdf#page=1",
+      "observation": "Existing admitted legal text; official record and Government/Công báo copies matched; no new corpus entry."
+    },
+    {
+      "kind": "normative",
+      "id": "chinhphu:214310",
+      "number": "174/2025/NĐ-CP",
+      "issued_on": "2025-06-30",
+      "scope": "Điều 1 khoản 1, khoản 2; Điều 2 khoản 1",
+      "url": "https://vanban.chinhphu.vn/?classid=1&docid=214310&pageid=27160&typegroupid=4",
+      "pdf": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/174nd.signed.pdf#page=1",
+      "observation": "Official PDF physical pages 1–2 inspected; independent document identity, reference only, not full text admission, PDF cryptographic signature not checked in this pass."
+    },
+    {
+      "kind": "official_consolidation",
+      "id": "114/VBHN-VPQH",
+      "scope": "Điều 9 khoản 3–5, Công báo số 305 ngày 03/06/2026, trang in 118",
+      "url": "https://xaydungchinhsach.chinhphu.vn/van-ban-hop-nhat-114-vbhn-vpqh-hop-nhat-luat-thue-gia-tri-gia-tang-119260605094756577.htm",
+      "pdf": "https://xdcs.cdnchinhphu.vn/446259493575335936/2026/6/5/2026-305-114-vbhn-vpqh-17806273642891917566820.pdf#page=11",
+      "observation": "Consolidates 48/2024/QH15 and amendments 90/2025/QH15, 149/2025/QH15, 09/2026/QH16. Not a new independent tax rate."
+    },
+    {
+      "kind": "official_guidance",
+      "id": "mof-2026-12-vat-end",
+      "scope": "Thông báo hết thời hạn áp dụng giảm 2% GTGT",
+      "url": "https://www.mof.gov.vn/tin-tuc-tai-chinh/tin-tuc-su-kien-8/tu-ngay-01012027-thue-gia-tri-gia-tang-doi-voi-hang-hoa-dich-vu-dang-duoc-giam-2percent-tro-lai-muc-10percent",
+      "observation": "Official search-indexed statement; direct page did not expose readable body in this review."
+    },
+    {
+      "kind": "official_guidance",
+      "id": "gov-notice-119261228121252129",
+      "issued_on": "2026-12-30",
+      "scope": "Thông báo hết thời hạn áp dụng giảm 2% GTGT",
+      "url": "https://xaydungchinhsach.chinhphu.vn/tu-1-1-2027-ket-thuc-chinh-sach-giam-2-thue-gia-tri-gia-tang-119261228121252129.htm",
+      "observation": "Full public guidance read. Corroborates MOF announcement; guidance, not successor normative instrument."
+    }
+  ],
+  "date_boundary": {
+    "timezone": "Asia/Ho_Chi_Minh",
+    "start_local": "2025-07-01T00:00:00+07:00",
+    "end_exclusive_local": "2027-01-01T00:00:00+07:00",
+    "end_exclusive_utc": "2026-12-31T17:00:00Z",
+    "successor_found_in_bounded_official_review": false,
+    "successor_coverage": "not_exhaustive_recheck_before_application"
+  },
+  "card": {
+    "heading": "GTGT: Mốc kết thúc giảm 2 điểm phần trăm",
+    "subtitle": "NQ 204/2025/QH15 · 17/06/2025 · áp dụng 01/07/2025–31/12/2026",
+    "summary": [
+      "Từ 01/01/2027, theo thông báo chính thức đã kiểm tra, hàng hóa/dịch vụ đủ điều kiện từng áp dụng 8% sẽ trở về mức 10% thông thường theo phương pháp khấu trừ.",
+      "Sản phẩm kim loại thuộc danh mục loại trừ không được hưởng đợt giảm này. Với dịch vụ gia công, cần xác minh phân loại cụ thể và phương pháp tính thuế; không suy ra từ tên ngành.",
+      "Cơ sở tính trực tiếp theo tỷ lệ doanh thu có cách giảm riêng; không áp 8%/10% như trường hợp khấu trừ."
+    ],
+    "caution": "Đối chiếu lại ngày xác định nghĩa vụ thuế, phụ lục hàng hóa/dịch vụ và văn bản mới; chưa xác minh đầy đủ lịch sử pháp lý hiện hành. Không tự đổi giá bán hay thuế suất từng hóa đơn."
+  },
+  "cases": [
+    {
+      "id": "eligible-before",
+      "instant_utc": "2026-12-31T16:59:59Z",
+      "classification": "verified_standard_10_previously_eligible",
+      "tax_method": "deduction",
+      "in_nominal_interval": true,
+      "illustrative_rate_pct": 8,
+      "expected_scope": "applies"
+    },
+    {
+      "id": "eligible-exact",
+      "instant_utc": "2026-12-31T17:00:00Z",
+      "classification": "verified_standard_10_previously_eligible",
+      "tax_method": "deduction",
+      "in_nominal_interval": false,
+      "illustrative_rate_pct": 10,
+      "expected_scope": "ends_conditional"
+    },
+    {
+      "id": "eligible-after",
+      "instant_utc": "2026-12-31T17:00:01Z",
+      "classification": "verified_standard_10_previously_eligible",
+      "tax_method": "deduction",
+      "in_nominal_interval": false,
+      "illustrative_rate_pct": 10,
+      "expected_scope": "ends_conditional"
+    },
+    {
+      "id": "metal-before",
+      "instant_utc": "2026-12-31T16:59:59Z",
+      "classification": "verified_standard_10_metal_appendix_I",
+      "tax_method": "deduction",
+      "in_nominal_interval": true,
+      "illustrative_rate_pct": 10,
+      "expected_scope": "excluded"
+    },
+    {
+      "id": "metal-after",
+      "instant_utc": "2026-12-31T17:00:00Z",
+      "classification": "verified_standard_10_metal_appendix_I",
+      "tax_method": "deduction",
+      "in_nominal_interval": false,
+      "illustrative_rate_pct": 10,
+      "expected_scope": "excluded"
+    },
+    {
+      "id": "unclassified-before",
+      "instant_utc": "2026-12-31T16:59:59Z",
+      "classification": "unknown_service_classification",
+      "tax_method": "deduction",
+      "in_nominal_interval": true,
+      "illustrative_rate_pct": null,
+      "expected_scope": "unknown"
+    },
+    {
+      "id": "unclassified-after",
+      "instant_utc": "2026-12-31T17:00:00Z",
+      "classification": "unknown_service_classification",
+      "tax_method": "deduction",
+      "in_nominal_interval": false,
+      "illustrative_rate_pct": null,
+      "expected_scope": "unknown"
+    },
+    {
+      "id": "direct-method",
+      "instant_utc": "2026-12-31T16:59:59Z",
+      "classification": "verified_standard_10_previously_eligible",
+      "tax_method": "turnover_percentage",
+      "in_nominal_interval": true,
+      "illustrative_rate_pct": null,
+      "expected_scope": "different_method"
+    }
+  ]
+}
