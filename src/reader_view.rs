@@ -270,6 +270,17 @@ pub(crate) fn render_catalog_with_review(
     Ok(h)
 }
 
+fn render_audience_evidence(h: &mut String, doc: &VerifiedReaderDocument) {
+    if doc.audience_evidence.is_empty() {
+        return;
+    }
+    h.push_str("<details class=\"panel\"><summary>Căn cứ phân nhóm</summary><p>Căn cứ tra cứu trong bản văn đã đối chiếu; không phải kết luận về hiệu lực hiện tại hoặc trường hợp cụ thể.</p><ul>");
+    for tag in &doc.audience_evidence {
+        write!(h,r##"<li class="audience-evidence"><strong>{}</strong><p>{}</p><blockquote>{}</blockquote><p><a href="#{}">Đọc đoạn văn bản dẫn chứng</a></p></li>"##,esc(tag.audience.label()),esc(&tag.rationale),esc(&tag.exact_quote),esc(&tag.anchor)).unwrap();
+    }
+    h.push_str("</ul></details>");
+}
+
 pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::corpus::CorpusError> {
     render_document_with_review(doc, None)
 }
@@ -306,6 +317,7 @@ pub fn render_document_with_review(
         esc(d.stated_effective_on.as_deref().unwrap_or(if d.doc_key == "chinhphu:215244" { "Không có ngày hiệu lực riêng của bản hợp nhất" } else { "Chưa xác minh" }))
     )
     .unwrap();
+    render_audience_evidence(&mut h, doc);
     if d.doc_key == "chinhphu:175351" {
         h.push_str("<section class=\"notice\" aria-labelledby=\"original-law-version\"><h2 id=\"original-law-version\">Bản gốc lịch sử năm 2014</h2><p>Không phải văn bản hợp nhất hoặc xác nhận hiệu lực hiện hành. Đã có <a href=\"https://vanban.chinhphu.vn/?classid=1&amp;docid=214577&amp;orggroupid=1&amp;pageid=27160\">hồ sơ Luật 81/2025/QH15</a> và <a href=\"https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-121-vbhn-vpqh-46059.htm\">hồ sơ văn bản hợp nhất 121/VBHN-VPQH ngày 27/08/2025</a> riêng. Không dùng quy định cũ ở Điều 123 như quy định hiện hành. Đọc <a href=\"/documents/vbhn-121-2025-vpqh/\">toàn văn hợp nhất tại VietLawOpen</a>; Luật 81 chỉ được dẫn chứng phần sửa đổi liên quan.</p><p>Hai phần chữ bị cắt một phần tại khoản 1 Điều 5 (PDF trang 4), khoản 2 Điều 34 (trang 12) được đối chiếu với <a href=\"https://congbao.chinhphu.vn/van-ban/luat-so-52-2014-qh13-6127.htm\">Công báo chính thức số 681 + 682, ngày 16/07/2014</a>, bản PDF được lập chỉ mục; chưa xác minh byte PDF Công báo, không phải bản sao ảnh nguyên dạng.</p></section>");
     }
@@ -472,4 +484,58 @@ pub fn render_document_with_review(
     h.push_str("</section>");
     end(&mut h, Some(doc));
     Ok(h)
+}
+
+#[cfg(test)]
+mod audience_evidence_tests {
+    use super::*;
+    #[test]
+    fn approved_audience_evidence_only_in_its_own_reader() {
+        let mut docs = crate::real_reader::load_registry().unwrap();
+        assert_eq!(docs.len(), 15);
+        let pages = crate::real_reader::pages().unwrap();
+        let mut count = 0;
+        let mut facets = std::collections::BTreeSet::new();
+        for doc in &docs {
+            let html = &pages[&format!("{}index.html", doc.route.trim_start_matches('/'))];
+            let actual = html.matches("class=\"audience-evidence\"").count();
+            assert_eq!(actual, doc.audience_evidence.len());
+            count += actual;
+            for tag in &doc.audience_evidence {
+                facets.insert(tag.audience);
+                assert!(doc.audiences.contains(&tag.audience));
+                assert!(
+                    doc.document
+                        .section(&tag.anchor)
+                        .unwrap()
+                        .text
+                        .contains(&tag.exact_quote)
+                );
+                assert!(html.contains(&format!("id=\"{}\"", esc(&tag.anchor))));
+                assert!(html.contains(&format!(
+                    r##"<a href="#{}">Đọc đoạn văn bản dẫn chứng</a>"##,
+                    esc(&tag.anchor)
+                )));
+                assert!(html.contains(&format!(
+                    "<blockquote>{}</blockquote>",
+                    esc(&tag.exact_quote)
+                )));
+                assert!(html.contains(&format!("<p>{}</p>", esc(&tag.rationale))));
+            }
+        }
+        assert_eq!(count, 27);
+        assert_eq!(facets.len(), 6);
+        for (name, html) in &pages {
+            if !name.starts_with("documents/") {
+                assert!(!html.contains("class=\"audience-evidence\""));
+            }
+        }
+        // In-memory only escaping check (never published).
+        let doc = &mut docs[0];
+        doc.audience_evidence[0].rationale = "<em>synthetic</em>".into();
+        let mut h = String::new();
+        render_audience_evidence(&mut h, doc);
+        assert!(h.contains("&lt;em&gt;synthetic&lt;/em&gt;"));
+        assert!(!h.contains("<em>synthetic</em>"));
+    }
 }

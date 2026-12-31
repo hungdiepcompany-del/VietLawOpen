@@ -1,7 +1,7 @@
 //! Individually reviewed, hash-pinned corpus registry and reader. No generic corpus admission,
 //! auto-fetching, live legal-status assertion, or AI invocation.
 use crate::{
-    audience::Audience,
+    audience::{Audience, AudienceTag},
     corpus::{CorpusDocument, CorpusError, DocumentText, OfficialSourceProof},
 };
 use serde::Deserialize;
@@ -355,6 +355,7 @@ pub struct VerifiedReaderDocument {
     pub(crate) metadata_conflict: String,
     pub(crate) signature_note: String,
     pub(crate) audiences: BTreeSet<Audience>,
+    pub(crate) audience_evidence: Vec<AudienceTag>,
     pub(crate) route: String,
     pub(crate) kind: String,
     pub(crate) page_count: u32,
@@ -491,6 +492,7 @@ fn load_nd301_exact(input: &str, review: &str) -> Result<VerifiedReaderDocument,
         location.insert(a.anchor.clone(), format!("{label} · Trang PDF {numbers}"));
     }
     let mut audiences = BTreeSet::new();
+    let mut audience_evidence = Vec::new();
     for tag in record.audience_tags {
         let audience =
             parse_audience(&tag.audience).ok_or(CorpusError("unknown NĐ301 audience tag"))?;
@@ -502,6 +504,12 @@ fn load_nd301_exact(input: &str, review: &str) -> Result<VerifiedReaderDocument,
             return Err(CorpusError("NĐ301 audience evidence mismatch"));
         }
         audiences.insert(audience);
+        audience_evidence.push(AudienceTag {
+            audience,
+            anchor: tag.anchor,
+            exact_quote: tag.exact_quote,
+            rationale: tag.rationale,
+        });
     }
     if audiences != BTreeSet::from([Audience::Family, Audience::PublicAdministration]) {
         return Err(CorpusError("NĐ301 exact audience coverage mismatch"));
@@ -514,6 +522,7 @@ fn load_nd301_exact(input: &str, review: &str) -> Result<VerifiedReaderDocument,
         metadata_conflict: record.metadata_conflict,
         signature_note: record.signature_note,
         audiences,
+        audience_evidence,
         route: "/documents/nghi-dinh-301-2026-nd-cp/".into(),
         kind: "Nghị định".into(),
         page_count: 26,
@@ -702,6 +711,7 @@ fn load_exact(spec: &Spec, input: &str) -> Result<VerifiedReaderDocument, Corpus
         return Err(CorpusError("missing pages"));
     }
     let mut audiences = BTreeSet::new();
+    let mut audience_evidence = Vec::new();
     for tag in record.audience_tags {
         let audience = parse_audience(&tag.audience).ok_or(CorpusError("unknown audience tag"))?;
         if tag.rationale.trim().is_empty()
@@ -712,6 +722,12 @@ fn load_exact(spec: &Spec, input: &str) -> Result<VerifiedReaderDocument, Corpus
             return Err(CorpusError("category evidence mismatch"));
         }
         audiences.insert(audience);
+        audience_evidence.push(AudienceTag {
+            audience,
+            anchor: tag.anchor,
+            exact_quote: tag.exact_quote,
+            rationale: tag.rationale,
+        });
     }
     if audiences.is_empty() {
         return Err(CorpusError("reviewed category missing"));
@@ -741,6 +757,7 @@ fn load_exact(spec: &Spec, input: &str) -> Result<VerifiedReaderDocument, Corpus
         metadata_conflict,
         signature_note,
         audiences,
+        audience_evidence,
         route: format!("/documents/{}/", spec.slug),
         kind: spec.kind.into(),
         page_count: spec.pages,
