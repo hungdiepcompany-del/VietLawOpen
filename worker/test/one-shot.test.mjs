@@ -71,7 +71,9 @@ test("isolated signed Free one-shot, unknown meter remains unknown, atomic no re
     const budget=s.db.prepare("SELECT proof_ms,consumed_highwater,reserved FROM day_budget").get();
     assert.equal(budget.proof_ms,-1);assert.equal(budget.consumed_highwater,0);assert.equal(budget.reserved,160);
     assert.equal(s.db.prepare("SELECT count(*) AS n FROM one_shot_claim").get().n,1);
-    s.restart();assert.notEqual((await handler.fetch(request(sig),s.env)).status,200);assert.equal(s.calls(),1);
+    s.restart();const replay=await handler.fetch(request(sig),s.env);assert.equal(replay.status,503);
+    assert.deepEqual(await replay.json(),{status:"Deferred",one_shot_id:rawBinding.one_shot_id,binding_sha256:s.env.ONE_SHOT_BINDING_SHA256,stage:"RESERVATION_UNCONFIRMED"});
+    assert.equal(s.calls(),1);
     const newSig=await configure(s.env,{...rawBinding,one_shot_id:h("new shot")});assert.notEqual((await handler.fetch(request(newSig),s.env)).status,200);assert.equal(s.calls(),1);
     // An already dispatched response arriving after expiry cannot publish a draft.
     const late=setup(),lateSig=await configure(late.env);
@@ -80,9 +82,30 @@ test("isolated signed Free one-shot, unknown meter remains unknown, atomic no re
     assert.notEqual((await handler.fetch(request(lateSig),late.env)).status,200);
     Date.now=()=>now;assert.equal(late.calls(),1);
     assert.equal(late.db.prepare("SELECT outcome FROM reservation").get().outcome,"uncertain");
+    // The diagnostic belongs to this successfully authenticated request only.
+    const pre=setup(),preSig=await configure(pre.env);
+    const preResponse=await handler.fetch(request(preSig),{...pre.env,AI:undefined});
+    assert.equal(preResponse.status,503);assert.equal((await preResponse.json()).stage,"BEFORE_RESERVATION");
+    assert.equal(pre.calls(),0);assert.equal(pre.db.prepare("SELECT count(*) AS n FROM one_shot_claim").get().n,0);
+    const badResponse=await handler.fetch(request(b64(new Uint8Array(64))),pre.env);
+    assert.equal(badResponse.status,401);assert.deepEqual(await badResponse.json(),{status:"Unauthorized"});
+    const malformed=setup(),malSig=await configure(malformed.env);
+    malformed.env.QUOTA.get=()=>({async fetch(){return new Response("!",{status:200});}});
+    const malformedResponse=await handler.fetch(request(malSig),malformed.env);
+    assert.equal(malformedResponse.status,503);assert.equal((await malformedResponse.json()).stage,"RESERVATION_UNCONFIRMED");
+    assert.equal(malformed.calls(),0);
+    const fail=setup(),failSig=await configure(fail.env);
+    const run=fail.env.AI.run;fail.env.AI.run=async (...args)=>{await run(...args);throw Error("SECRET_PROVIDER_ERROR");};
+    const failed=await handler.fetch(request(failSig),fail.env);
+    assert.equal(failed.status,503);const failedBody=await failed.text();assert.equal(JSON.parse(failedBody).stage,"AI_OR_RESULT_UNCONFIRMED");assert.ok(!failedBody.includes("SECRET_PROVIDER_ERROR"));
+    assert.equal(fail.calls(),1);assert.equal(fail.db.prepare("SELECT reserved FROM day_budget").get().reserved,160);
+    const finishFail=setup(),finishSig=await configure(finishFail.env);
+    finishFail.env.QUOTA.get=()=>({async fetch(req){return new URL(req.url).pathname==="/finish"?new Response(null,{status:503}):finishFail.q.fetch(req);}});
+    const unfinished=await handler.fetch(request(finishSig),finishFail.env);
+    assert.equal(unfinished.status,503);assert.equal((await unfinished.json()).stage,"FINISH_UNCONFIRMED");assert.equal(finishFail.calls(),1);
     // Existing ordinary numeric-proof route stays fail-closed with unknown usage.
     const ordinary=setup();delete ordinary.env.ONE_SHOT_MODE;ordinary.env.ENABLE_INFERENCE="true";ordinary.env.ACCOUNT_PLAN_VERIFIED="FREE";
-    assert.notEqual((await handler.fetch(request(null,undefined,"/summarize",ordinary.env.INTERNAL_BEARER_SECRET),ordinary.env)).status,200);
+    const ordinaryResponse=await handler.fetch(request(null,undefined,"/summarize",ordinary.env.INTERNAL_BEARER_SECRET),ordinary.env);assert.equal(ordinaryResponse.status,503);assert.deepEqual(await ordinaryResponse.json(),{status:"Deferred"});
     assert.equal(ordinary.calls(),0);
     // Any known account-wide proof still imposes the unchanged headroom guard.
     const high=setup(),highSig=await configure(high.env);

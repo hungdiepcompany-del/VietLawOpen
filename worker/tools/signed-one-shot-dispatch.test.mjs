@@ -35,7 +35,7 @@ async function binding(lifetime=60000){
    ONE_SHOT_BINDING_JSON:raw,ONE_SHOT_BINDING_SHA256:pinSha256},
    sign:async bytes=>Buffer.from(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},keys.privateKey,bytes)).toString("base64url")};
 }
-const mockResponse=value=>{const r=new Response(JSON.stringify(value),{status:200,headers:{"content-type":"application/json"}});return {status:r.status,url:route,redirected:false,headers:r.headers,body:r.body};};
+const mockResponse=(value,status=200)=>{const r=new Response(JSON.stringify(value),{status,headers:{"content-type":"application/json"}});return {status:r.status,url:route,redirected:false,headers:r.headers,body:r.body};};
 async function options(directory,{go=versionId,tty=true,lifetime=60000}={}){
  const b=await binding(lifetime);
  const input=new PassThrough();input.isTTY=tty;
@@ -101,4 +101,23 @@ await test("terminal signed metadata survives abrupt process loss before tool re
  assert.equal(child.status,76);assert.equal(child.stdout,"");
  const r=await records(directory);assert.deepEqual(r.map(x=>x.phase),["READY","REQUEST_STARTED","RECEIPT_VALIDATED"]);assert.equal(r[2].draft_sha256,sha(JSON.stringify(draft)));
  let calls=0;const o=await options(directory);await assert.rejects(dispatchSignedOneShotWithJournal({...o,transport:()=>{calls++;}}),/JOURNAL_CREATE_HOLD/);assert.equal(calls,0);
+});
+
+await test("503 only yields exact private bounded stage, never DraftUnverified or replay",async t=>{
+ for(const stage of ["BEFORE_RESERVATION","RESERVATION_UNCONFIRMED","RESERVED_BEFORE_AI","AI_OR_RESULT_UNCONFIRMED","FINISH_UNCONFIRMED"]){
+   const directory=await fixture(t),o=await options(directory);let calls=0;
+   const transport=async()=>{calls++;return mockResponse({status:"Deferred",one_shot_id:attemptId,binding_sha256:o.pinSha256,stage},503);};
+   const result=await dispatchSignedOneShotWithJournal({...o,transport});
+   assert.deepEqual(result,{phase:"DEFERRED_STAGE_VALIDATED",receiptKind:"ONE_SHOT_DEFERRED_STAGE",httpStatus:503,status:"Deferred",stage});
+   const r=await records(directory);assert.deepEqual(r.map(x=>x.phase),["READY","REQUEST_STARTED","DEFERRED_STAGE_VALIDATED"]);assert.equal(r[2].stage,stage);assert.ok(!Object.hasOwn(r[2],"usage"));
+   await assert.rejects(dispatchSignedOneShotWithJournal({...o,transport}),/JOURNAL_CREATE_HOLD/);assert.equal(calls,1);
+ }
+});
+await test("generic, wrong-pin, wrong-status, unknown-stage and expanded 503 remain unconfirmed",async t=>{
+ for(const kind of ["generic","wrongPin","wrongId","wrongStatus","unknownStage","extra"]){
+   const directory=await fixture(t),o=await options(directory);let calls=0;
+   const transport=async()=>{calls++;const valid={status:"Deferred",one_shot_id:attemptId,binding_sha256:o.pinSha256,stage:"RESERVATION_UNCONFIRMED"};const value=kind==="generic"?{status:"Deferred"}:kind==="wrongPin"?{...valid,binding_sha256:sha("bad")}:kind==="wrongId"?{...valid,one_shot_id:sha("bad")}:kind==="unknownStage"?{...valid,stage:"SECRET_RAW_ERROR"}:kind==="extra"?{...valid,error:"SECRET_RAW_ERROR"}:valid;return mockResponse(value,kind==="wrongStatus"?200:503);};
+   await assert.rejects(dispatchSignedOneShotWithJournal({...o,transport}),/REQUEST_OR_RECEIPT_UNCONFIRMED_NO_RETRY/);assert.equal(calls,1);
+   const r=await records(directory);assert.deepEqual(r.map(x=>x.phase),["READY","REQUEST_STARTED","UNCERTAIN"]);assert.ok(!(await readFile(path(directory),"utf8")).includes("SECRET_RAW_ERROR"));
+ }
 });

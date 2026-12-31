@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { ADMITTED } from '../src/admitted.js';
 import { MODEL, MAX_INPUT, rawPrompt, normalizedPromptByteBound } from '../src/index.js';
-import { loadOneShot, signedMessage, verifyOneShot, activeAt } from '../src/one-shot.js';
+import { loadOneShot, signedMessage, verifyOneShot, activeAt, DEFERRED_STAGES } from '../src/one-shot.js';
 import { validReceiptStatus } from '../src/receipt-read.js';
 
 const HEX = /^[0-9a-f]{64}$/;
@@ -119,7 +119,7 @@ async function waitForControl(input,output,version,expiresAt){
   finally{clearTimeout(timer);lines.close();}
 }
 async function boundedReceipt(response,signal){
-  if(!response||response.status!==200||response.url!==SUMMARIZE_URL||response.redirected!==false||
+  if(!response||![200,503].includes(response.status)||response.url!==SUMMARIZE_URL||response.redirected!==false||
      !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(response.headers?.get("content-type")??"")||!response.body?.getReader)throw Error("INVALID_RECEIPT");
   const len=response.headers.get("content-length");
   if(len!==null&&(!/^\d+$/.test(len)||Number(len)>MAX_RECEIPT_BYTES))throw Error("INVALID_RECEIPT");
@@ -209,13 +209,20 @@ export async function dispatchSignedOneShotWithJournal({
           body:JSON.stringify({source_sha256:b.source_sha256}),signal:abort.signal});
         const received=await boundedReceipt(response,abort.signal);
         if(abort.signal.aborted||!activeAt(b,Date.now()))throw Error("EXPIRED");
+        if(response.status===503){
+          if(!exactKeys(received,["status","one_shot_id","binding_sha256","stage"])||
+             received.status!=="Deferred"||received.one_shot_id!==b.one_shot_id||
+             received.binding_sha256!==b.binding_sha256||!DEFERRED_STAGES.includes(received.stage))throw Error("INVALID_RECEIPT");
+          return Object.freeze({receiptKind:"ONE_SHOT_DEFERRED_STAGE",httpStatus:503,status:"Deferred",stage:received.stage});
+        }
         return checkedOneShotMetadata(received,b);
       };
       const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{abort.abort();reject(Error("TIMEOUT"));},Math.min(120000,Math.max(0,b.expires_at_ms-Date.now())));});
       const safe=await Promise.race([task(),deadline]);
       if(!activeAt(b,Date.now()))throw Error("EXPIRED");
-      await append("RECEIPT_VALIDATED",safe);
-      return Object.freeze({phase:"RECEIPT_VALIDATED",...safe});
+      const phase=safe.receiptKind==="ONE_SHOT_DEFERRED_STAGE"?"DEFERRED_STAGE_VALIDATED":"RECEIPT_VALIDATED";
+      await append(phase,safe);
+      return Object.freeze({phase,...safe});
     }catch{
       try{await append("UNCERTAIN",{reason:"REQUEST_OR_RECEIPT_UNCONFIRMED"});}catch{/* prior started marker is enough */}
       throw Error("REQUEST_OR_RECEIPT_UNCONFIRMED_NO_RETRY");

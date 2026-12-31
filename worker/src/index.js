@@ -1,6 +1,6 @@
 import { ADMITTED } from "./admitted.js";
 import { receiptModeConfigured,loadReceiptBinding,verifyReceiptBinding,receiptActive,exactReceiptQuery,validReceiptStatus,unknownReceipt } from "./receipt-read.js";
-import { signedModeConfigured, loadOneShot, verifyOneShot, activeAt } from "./one-shot.js";
+import { signedModeConfigured, loadOneShot, verifyOneShot, activeAt, DEFERRED_STAGES } from "./one-shot.js";
 export { Quota } from "./quota.js";
 
 export const MODEL = "@cf/aisingapore/gemma-sea-lion-v4-27b-it";
@@ -228,6 +228,10 @@ function checkedResult(result, input) {
 // choose an admission map or alter prompt, model, limits or account proof.
 export function createHandler(admitted = ADMITTED) {
   return { async fetch(request, env) {
+    let verifiedOneShot=null, stage="BEFORE_RESERVATION";
+    const deferred=()=>verifiedOneShot&&activeAt(verifiedOneShot,Date.now())&&DEFERRED_STAGES.includes(stage)
+      ?reply(503,{status:"Deferred",one_shot_id:verifiedOneShot.one_shot_id,binding_sha256:verifiedOneShot.binding_sha256,stage})
+      :defer();
     try {
       const url = new URL(request.url);
       if(receiptModeConfigured(env)){
@@ -261,11 +265,12 @@ export function createHandler(admitted = ADMITTED) {
         oneShot=await loadOneShot(env,Date.now());
         signature=request.headers.get("x-vietlaw-one-shot-signature");
         if (!await verifyOneShot(oneShot,signature,Date.now())) return reply(401,{status:"Unauthorized"});
+        verifiedOneShot=oneShot;
       } else if (!await authorized(request, admin ? env.ADMIN_BEARER_SECRET : env.INTERNAL_BEARER_SECRET)) {
         return reply(401, { status: "Unauthorized" });
       }
       if ((!oneShot&&(env.ENABLE_INFERENCE !== "true" || env.ACCOUNT_PLAN_VERIFIED !== "FREE")) ||
-          !env.AI?.run || !env.QUOTA?.get || !env.QUOTA?.idFromName) return defer();
+          !env.AI?.run || !env.QUOTA?.get || !env.QUOTA?.idFromName) return deferred();
       if (admin) {
         // Operator attests to a fresh, manually observed provider usage proof.
         // This endpoint accepts only that exact metadata, never source content.
@@ -278,23 +283,26 @@ export function createHandler(admitted = ADMITTED) {
       const sourceHash = await readSourceHash(request);
       if (!sourceHash) return reply(400, { status: "InvalidRequest" });
       const input = await pinnedRequest(admitted, sourceHash);
-      if (!input || (oneShot&&(sourceHash!==oneShot.source_sha256||input.promptHash!==oneShot.prompt_sha256||input.version!==oneShot.document_version_sha256||!activeAt(oneShot,Date.now())))) return defer();
+      if (!input || (oneShot&&(sourceHash!==oneShot.source_sha256||input.promptHash!==oneShot.prompt_sha256||input.version!==oneShot.document_version_sha256||!activeAt(oneShot,Date.now())))) return deferred();
 
+      stage="RESERVATION_UNCONFIRMED";
       const stub = env.QUOTA.get(env.QUOTA.idFromName("vietlawopen"));
       const reservation = await quotaRequest(stub, oneShot?"/reserve-one-shot":"/reserve", {
         source_sha256: sourceHash, prompt_sha256: input.promptHash, dispatch_id: input.promptHash,
         ...(oneShot?{one_shot_id:oneShot.one_shot_id,binding_sha256:oneShot.binding_sha256}:{}),
       },null,signature);
-      if (reservation.status !== 200) return defer();
+      if (reservation.status !== 200) return deferred();
       const receipt = await reservation.json();
-      if (receipt.reservation_id !== input.promptHash) return defer();
+      if (receipt.reservation_id !== input.promptHash) return deferred();
+      stage="RESERVED_BEFORE_AI";
 
       if(oneShot&&!activeAt(oneShot,Date.now())){
         await quotaRequest(stub,"/finish",{reservation_id:receipt.reservation_id,outcome:"uncertain"});
-        return defer();
+        return deferred();
       }
       let result;
       let outcome = "uncertain";
+      stage="AI_OR_RESULT_UNCONFIRMED";
       try {
         // No Gateway option, other provider, fallback, streaming, or retries.
         const response = await env.AI.run(MODEL, {
@@ -307,17 +315,18 @@ export function createHandler(admitted = ADMITTED) {
       }
       // Any failure leaves reservations charged. No draft is returned unless
       // the quota ledger confirms completion. Never log raw requests/errors.
+      if(outcome==="success")stage="FINISH_UNCONFIRMED";
       const finish = await quotaRequest(stub, "/finish", {
         reservation_id: receipt.reservation_id, outcome,
       });
-      if (!finish.ok || outcome !== "success" || (oneShot&&!activeAt(oneShot,Date.now()))) return defer();
+      if (!finish.ok || outcome !== "success" || (oneShot&&!activeAt(oneShot,Date.now()))) return deferred();
       return reply(200, {
         status: "DraftUnverified", source_sha256: sourceHash,
         prompt_sha256: input.promptHash, document_version_sha256:input.version, anchor:input.anchor, model: MODEL, provider_receipt_id:receipt.reservation_id, draft: result.draft,
         usage: { prompt_tokens: result.prompt_tokens, completion_tokens: result.completion_tokens },
       });
     } catch {
-      return defer();
+      return deferred();
     }
   }};
 }

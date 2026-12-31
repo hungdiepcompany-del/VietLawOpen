@@ -51,3 +51,7 @@ export async function verifyOneShot(b,signature,now){
     return await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,bytes,encoder.encode(signedMessage(b)));
   }catch{return false;}
 }
+
+// A private signed-request response can report only the reached control-flow
+// stage. It certifies neither a historical ledger nor provider usage.
+export const DEFERRED_STAGES=Object.freeze(["BEFORE_RESERVATION","RESERVATION_UNCONFIRMED","RESERVED_BEFORE_AI","AI_OR_RESULT_UNCONFIRMED","FINISH_UNCONFIRMED"]);
