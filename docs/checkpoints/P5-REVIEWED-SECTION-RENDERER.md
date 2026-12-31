@@ -1,0 +1,5 @@
+# Offline P5 reviewed-section renderer, 2026-12-31
+
+Source: 7765821e2905e7671e56c4c59255c454d925a0ec. Parent e5fe483. Implements step 5 of FIRST-AI-RECEIPT-ACCEPTANCE, not live P5. The trusted release controller passes the opaque result of accept_pinned to build_reader_with_review. Exact document key, version, source PDF and section digest required. Only NQ110 d1 is supported. Escaped bullet text and supporting quotations link to the article; coverage, model, review date, evidence digests and unknown current status are displayed. Reviewed variants bind both digests to release identity.
+The default build includes no artifact or pin; no dispatch, inference, provider change, merge or deployment. LF attributes preserve the pinned Git bytes on Windows without modifying corpus blobs.
+Verified 3 focused offline tests including 15-document isolation, missing review and HTML escaping. Offline static build: 26 files, homepage 18,739 bytes. No browser visual, real receipt or live AI verified. Next: independently authenticated actual receipt and semantic review before publication.
