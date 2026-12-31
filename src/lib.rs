@@ -31,3 +31,5 @@ pub mod source_status_events;
 pub mod hue_source_relations;
 
 pub mod source_bundle_queue;
+
+pub mod source_discovery;
