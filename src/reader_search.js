@@ -103,19 +103,50 @@ const ReaderSearch = (() => {
       shown=Math.min(shown+20,hits.length);more.hidden=shown>=hits.length;
       status.textContent=hits.length?("Hiển thị "+shown+"/"+hits.length+" kết quả trong nguồn đã đối chiếu."):"Không tìm thấy văn bản phù hợp trong nguồn đã đối chiếu.";
     };
+    const guidance="Nhập từ khóa hoặc chọn bộ lọc.";
+    const failure="Không tải hoặc xác minh được chỉ mục. Bạn vẫn có thể đọc danh mục văn bản bên dưới.";
+    const filters=()=>({kind:get("kind").value,q:get("q").value,issuer:get("issuer").value,from:get("from").value,through:get("through").value});
+    let pending=null, requestId=0, activeSubmit=0;
+    // Cache the one promise (including a failed verification). A reload is
+    // the explicit retry boundary; neither concurrent submits nor toggles retry.
+    const ensureIndex=()=>{
+      if(!pending){
+        status.textContent="Đang tải chỉ mục văn bản.";
+        pending=fetch("/search-index.json",{credentials:"same-origin",redirect:"error"})
+          .then(r=>loadIndex(r,form.dataset.release,form.dataset.indexSha)).then(v=>{
+            for(const k of [...new Set(v.rows.map(d=>d.kind))].sort()){const opt=document.createElement("option");opt.value=k;opt.textContent=k;get("kind").appendChild(opt);}
+            get("kind").disabled=false;
+            index=v;
+            return v;
+          });
+      }
+      return pending;
+    };
     more.addEventListener("click",show);
-    form.addEventListener("submit",ev=>{
-      ev.preventDefault();list.replaceChildren();more.hidden=true;shown=0;hits=[];
-      if(!index)return;
-      try{const ans=search(index,{kind:get("kind").value,q:get("q").value,issuer:get("issuer").value,from:get("from").value,through:get("through").value});hits=ans.hits;
-        if(ans.guidance){status.textContent="Nhập từ khóa hoặc chọn bộ lọc.";return;}show();
+    const details=form.querySelector(".search-options");
+    details.addEventListener("toggle",()=>{
+      if(details.open&&!index){
+        const mark=requestId, ownsStatus=!activeSubmit;
+        ensureIndex().then(()=>{if(mark===requestId&&ownsStatus)status.textContent=guidance;})
+          .catch(()=>{if(mark===requestId&&ownsStatus)status.textContent=failure;});
+      }
+    });
+    form.addEventListener("submit",async ev=>{
+      ev.preventDefault();const mark=++requestId, chosen=filters();activeSubmit=0;
+      list.replaceChildren();more.hidden=true;shown=0;hits=[];
+      if(!Object.values(chosen).some(x=>x.trim())){status.textContent=guidance;return;}
+      try{
+        activeSubmit=mark;await ensureIndex();
+      }catch(_){if(mark===requestId){activeSubmit=0;status.textContent=failure;}return;}
+      if(mark!==requestId)return;activeSubmit=0;
+      try{
+        const ans=search(index,chosen);hits=ans.hits;
+        if(ans.guidance){status.textContent=guidance;return;}show();
       }catch(e){status.textContent=e.message;}
     });
-    status.textContent="Đang tải chỉ mục văn bản…";
-    fetch("/search-index.json",{credentials:"same-origin",redirect:"error"}).then(r=>loadIndex(r,form.dataset.release,form.dataset.indexSha)).then(v=>{
-      for(const k of [...new Set(v.rows.map(d=>d.kind))].sort()){const opt=document.createElement("option");opt.value=k;opt.textContent=k;get("kind").appendChild(opt);}
-      index=v;get("controls").disabled=false;status.textContent="Nhập từ khóa hoặc chọn bộ lọc.";
-    }).catch(()=>{status.textContent="Không tải hoặc xác minh được chỉ mục. Bạn vẫn có thể đọc danh mục văn bản bên dưới.";});
+    get("kind").disabled=true;
+    get("controls").disabled=false;
+    status.textContent=guidance;
   }
   return {search,mount,loadIndex};
 })();
