@@ -807,6 +807,9 @@ pub fn pages_with_review(
     let index = crate::search_view::build_registry_client_index(&release, &docs)
         .map_err(|_| CorpusError("search index generation failed"))?;
     let index_sha = sha256(index.as_bytes());
+    let metadata = crate::search_view::build_metadata_index(&index)
+        .map_err(|_| CorpusError("metadata index generation failed"))?;
+    let metadata_sha = sha256(metadata.as_bytes());
     let mut out = BTreeMap::new();
     if sha256(crate::reader_view::STYLES.as_bytes()) != crate::reader_view::STYLE_SHA256 {
         return Err(CorpusError("reader stylesheet digest mismatch"));
@@ -822,6 +825,7 @@ pub fn pages_with_review(
             Audience::All,
             &release,
             &index_sha,
+            &metadata_sha,
             review,
         )?,
     );
@@ -829,7 +833,12 @@ pub fn pages_with_review(
         out.insert(
             format!("catalog/{}/index.html", facet.slug()),
             crate::reader_view::render_catalog_with_review(
-                &docs, facet, &release, &index_sha, review,
+                &docs,
+                facet,
+                &release,
+                &index_sha,
+                &metadata_sha,
+                review,
             )?,
         );
     }
@@ -840,6 +849,7 @@ pub fn pages_with_review(
         );
     }
     out.insert("search-index.json".into(), index);
+    out.insert("search-metadata.json".into(), metadata);
     out.insert(
         "reader-search.js".into(),
         crate::search_view::SEARCH_SCRIPT.into(),
@@ -1056,7 +1066,7 @@ mod tests {
     fn output_reader_has_all_anchors_and_caveats() {
         let docs = load_registry().unwrap();
         let p = pages().unwrap();
-        assert_eq!(p.len(), 26);
+        assert_eq!(p.len(), 27);
         for d in docs {
             let h = &p[&format!("{}index.html", d.route.trim_start_matches('/'))];
             for s in &d.document.text().sections {
@@ -1113,7 +1123,7 @@ mod tests {
         let x = build_reader(&a).unwrap();
         let y = build_reader(&b).unwrap();
         assert_eq!(x, y);
-        assert_eq!(x.len(), 26);
+        assert_eq!(x.len(), 27);
         for f in &x {
             assert_eq!(
                 sha256(&fs::read(a.join(&f.relative_path)).unwrap()),

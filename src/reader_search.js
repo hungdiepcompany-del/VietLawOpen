@@ -45,6 +45,7 @@ const ReaderSearch = (() => {
     if(exact.length>12)throw Error("Tối đa 12 từ.");
     if(q&&!exact.length)throw Error("Nhập từ khóa hợp lệ.");
     if(!q&&!af&&!from&&!through&&!kind)return {guidance:true,hits:[]};
+    if(index.index_kind==="metadata"&&q&&n===null)throw Error("full-text index required");
     const hits=[];
     for(const d of index.rows){
       if(!route(d.route)||d.current_status!=="unknown")continue;
@@ -69,8 +70,8 @@ const ReaderSearch = (() => {
   }
   // Verify exact immutable index bytes before interpreting legal search data.
   // Bounded streaming read stops oversized bodies; static catalog remains usable.
-  async function loadIndex(response,release,expectedHash){
-    const hex=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s),limit=4*1024*1024;
+  async function loadIndex(response,release,expectedHash,mode="full"){
+    const hex=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s),limit=mode==="metadata"?128*1024:4*1024*1024;
     if(!response.ok||!hex(release)||!hex(expectedHash)||!globalThis.crypto?.subtle||!response.body)throw Error("index");
     const declared=response.headers.get("content-length");
     if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>limit))throw Error("size");
@@ -85,13 +86,27 @@ const ReaderSearch = (() => {
     const actual=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
     if(actual!==expectedHash)throw Error("digest");
     const v=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
-    if(v.schema_version!==2||v.release_id!==release||!Array.isArray(v.rows)||!v.rows.length||v.rows.length>256||v.rows.some(d=>!d||typeof d.kind!=="string"||!d.kind||d.kind.length>200))throw Error("schema");
+    if(v.schema_version!==(mode==="metadata"?1:2)||v.release_id!==release||!Array.isArray(v.rows)||!v.rows.length||v.rows.length>256||v.rows.some(d=>!d||typeof d.kind!=="string"||!d.kind||d.kind.length>200))throw Error("schema");
+    if(mode==="metadata"){
+      const seen=new Set(),routes=new Set(),str=x=>typeof x==="string"&&!!x;
+      if(v.index_kind!=="metadata"||v.rows.some(d=>{
+        const bad=!str(d.doc_key)||seen.has(d.doc_key)||!route(d.route)||routes.has(d.route)||
+          !str(d.title)||!str(d.number)||!str(d.issuer)||!str(d.issuer_folded)||!hex(d.version_id)||
+          !(d.issued_on===null||typeof d.issued_on==="string"&&date(d.issued_on))||
+          d.current_status!=="unknown"||!str(d.source_url)||!d.source_url.startsWith("https://")||
+          Object.hasOwn(d,"sections")||Object.hasOwn(d,"title_terms");
+        if(!bad){seen.add(d.doc_key);routes.add(d.route);}
+        if(!Object.hasOwn(d,"source_components"))
+          return bad||!str(d.source_pdf)||!d.source_pdf.startsWith("https://")||!hex(d.pdf_sha256);
+        evidence(d,null);return bad;
+      }))throw Error("metadata schema");
+    } else if(Object.hasOwn(v,"index_kind"))throw Error("schema");
     return v;
   }
   function mount(){
     const form=document.getElementById("doc-search");if(!form)return;
     const get=id=>document.getElementById("doc-search-"+id), status=get("status"), list=get("results"), more=get("more");
-    let index=null,hits=[],shown=0;
+    let full=null,metadata=null,hits=[],shown=0;
     const append=(tag,text,parent)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;};
     const show=()=>{
       for(const h of hits.slice(shown,shown+20)){
@@ -106,28 +121,33 @@ const ReaderSearch = (() => {
     const guidance="Nhập từ khóa hoặc chọn bộ lọc.";
     const failure="Không tải hoặc xác minh được chỉ mục. Bạn vẫn có thể đọc danh mục văn bản bên dưới.";
     const filters=()=>({kind:get("kind").value,q:get("q").value,issuer:get("issuer").value,from:get("from").value,through:get("through").value});
-    let pending=null, requestId=0, activeSubmit=0;
+    const pending={}; let requestId=0, activeSubmit=0, kindsReady=false;
     // Cache the one promise (including a failed verification). A reload is
     // the explicit retry boundary; neither concurrent submits nor toggles retry.
-    const ensureIndex=()=>{
-      if(!pending){
+    const ensureIndex=mode=>{
+      if(full)return Promise.resolve(full);
+      if(mode==="metadata"&&metadata)return Promise.resolve(metadata);
+      if(!pending[mode]){
         status.textContent="Đang tải chỉ mục văn bản.";
-        pending=fetch("/search-index.json",{credentials:"same-origin",redirect:"error"})
-          .then(r=>loadIndex(r,form.dataset.release,form.dataset.indexSha)).then(v=>{
-            for(const k of [...new Set(v.rows.map(d=>d.kind))].sort()){const opt=document.createElement("option");opt.value=k;opt.textContent=k;get("kind").appendChild(opt);}
-            get("kind").disabled=false;
-            index=v;
+        const small=mode==="metadata";
+        pending[mode]=fetch(small?"/search-metadata.json":"/search-index.json",{credentials:"same-origin",redirect:"error"})
+          .then(r=>loadIndex(r,form.dataset.release,small?form.dataset.metadataSha:form.dataset.indexSha,mode)).then(v=>{
+            if(!kindsReady){
+              for(const k of [...new Set(v.rows.map(d=>d.kind))].sort()){const opt=document.createElement("option");opt.value=k;opt.textContent=k;get("kind").appendChild(opt);}
+              get("kind").disabled=false;kindsReady=true;
+            }
+            if(small)metadata=v;else full=v;
             return v;
           });
       }
-      return pending;
+      return pending[mode];
     };
     more.addEventListener("click",show);
     const details=form.querySelector(".search-options");
     details.addEventListener("toggle",()=>{
-      if(details.open&&!index){
+      if(details.open&&!kindsReady){
         const mark=requestId, ownsStatus=!activeSubmit;
-        ensureIndex().then(()=>{if(mark===requestId&&ownsStatus)status.textContent=guidance;})
+        ensureIndex("metadata").then(()=>{if(mark===requestId&&ownsStatus)status.textContent=guidance;})
           .catch(()=>{if(mark===requestId&&ownsStatus)status.textContent=failure;});
       }
     });
@@ -135,8 +155,11 @@ const ReaderSearch = (() => {
       ev.preventDefault();const mark=++requestId, chosen=filters();activeSubmit=0;
       list.replaceChildren();more.hidden=true;shown=0;hits=[];
       if(!Object.values(chosen).some(x=>x.trim())){status.textContent=guidance;return;}
+      let index;
       try{
-        activeSubmit=mark;await ensureIndex();
+        activeSubmit=mark;
+        const q=norm(chosen.q);
+        index=await ensureIndex(!q||number(q)!==null?"metadata":"full");
       }catch(_){if(mark===requestId){activeSubmit=0;status.textContent=failure;}return;}
       if(mark!==requestId)return;activeSubmit=0;
       try{

@@ -189,14 +189,16 @@ pub fn render_catalog(
     facet: Audience,
     release_id: &str,
     index_sha: &str,
+    metadata_sha: &str,
 ) -> Result<String, crate::corpus::CorpusError> {
-    render_catalog_with_review(docs, facet, release_id, index_sha, None)
+    render_catalog_with_review(docs, facet, release_id, index_sha, metadata_sha, None)
 }
 pub(crate) fn render_catalog_with_review(
     docs: &[VerifiedReaderDocument],
     facet: Audience,
     release_id: &str,
     index_sha: &str,
+    metadata_sha: &str,
     review: Option<&crate::reviewed_summary::ReviewedSectionSummary>,
 ) -> Result<String, crate::corpus::CorpusError> {
     let mut h = begin(facet.label());
@@ -214,6 +216,7 @@ pub(crate) fn render_catalog_with_review(
     h.push_str(&crate::search_view::render_search(
         release_id,
         index_sha,
+        metadata_sha,
         unique.len(),
     ));
     let selected: Vec<_> = unique
