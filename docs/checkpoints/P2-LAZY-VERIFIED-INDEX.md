@@ -1,0 +1,5 @@
+# Lazy verified search index — 2026-12-31
+
+Source: 631adcd4a1b6603d18bb224966af012a895b4abd (parent 6a58713). SEARCH.md first-search lazy-load requirement: the prior browser mount eagerly fetched the 1,289,125-byte index. Now only a nonempty submitted search/filter or opening the filter details loads it. One cached promise (also on failure), byte/hash/release/schema checks unchanged, latest submit wins. Native details controls and no-JS static catalog remain usable. Explicit reload is the retry boundary; no unbounded retry or query upload.
+Local offline static build PASS, 26 files, homepage 18,739 bytes unchanged SHA cebfced63a6dd9ee57aa5d0657e1173cb9b117802ec64001c48eaf82bd1a9dd6; index unchanged SHA dec184a9cb8e130c1c042309ab0df8f0c57b929f5afe424582bcb0dbb7574010.
+One actual isolated 390px hidden Chrome smoke PASS: 0 requests on catalog/focus/empty submit, 1 shared load on filter and concurrent submits, latest search links to NQ110 #d1 in-site, corrupt index refused and no retry. Test uses loopback only. No physical phone, live provider, inference or deployment. Sharding still out of scope; corpus unchanged.
