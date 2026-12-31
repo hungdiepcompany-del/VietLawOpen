@@ -1,4 +1,5 @@
 import { ADMITTED } from "./admitted.js";
+import { receiptModeConfigured,loadReceiptBinding,verifyReceiptBinding,receiptActive,exactReceiptQuery,validReceiptStatus,unknownReceipt } from "./receipt-read.js";
 import { signedModeConfigured, loadOneShot, verifyOneShot, activeAt } from "./one-shot.js";
 export { Quota } from "./quota.js";
 
@@ -229,6 +230,22 @@ export function createHandler(admitted = ADMITTED) {
   return { async fetch(request, env) {
     try {
       const url = new URL(request.url);
+      if(receiptModeConfigured(env)){
+        // Explicit receipt-only version never reaches dispatch, admin or AI.
+        if(url.search||request.method!=="POST"||url.pathname!=="/receipt")return reply(404,{status:"NotFound"});
+        if(request.headers.has("authorization"))return reply(401,{status:"Unauthorized"});
+        const b=await loadReceiptBinding(env,Date.now()),sig=request.headers.get("x-vietlaw-receipt-signature");
+        if(!await verifyReceiptBinding(b,sig,Date.now()))return reply(401,{status:"Unauthorized"});
+        const body=await readBody(request,256);
+        if(!exactReceiptQuery(body))return reply(400,{status:"InvalidRequest"});
+        if(!receiptActive(b,Date.now())||!env.QUOTA?.get||!env.QUOTA?.idFromName)return reply(200,unknownReceipt());
+        const stub=env.QUOTA.get(env.QUOTA.idFromName("vietlawopen"));
+        try{
+          const r=await stub.fetch(new Request("https://quota.internal/receipt",{method:"POST",headers:{"content-type":"application/json","x-vietlaw-receipt-signature":sig},body}));
+          const value=r.ok?await r.json():null;
+          return reply(200,receiptActive(b,Date.now())&&validReceiptStatus(value)?value:unknownReceipt());
+        }catch{return reply(200,unknownReceipt());}
+      }
       if (url.search || request.method !== "POST" ||
           !["/summarize", "/admin/proof"].includes(url.pathname)) {
         return reply(404, { status: "NotFound" });

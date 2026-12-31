@@ -1,3 +1,4 @@
+import { receiptModeConfigured,loadReceiptBinding,verifyReceiptBinding,receiptActive,exactReceiptQuery,lookupHistoricalReceipt,unknownReceipt } from "./receipt-read.js";
 import { signedModeConfigured, loadOneShot, verifyOneShot, activeAt } from "./one-shot.js";
 // VietLawOpen Workers AI quota. One named SQLite-backed DO for the whole project.
 // Account-level attestation is necessarily shared-usage evidence, not an atomic
@@ -36,7 +37,7 @@ function validatedProof(o, now) {
     || o.consumed_neurons > 10000) return null;
   return { day: o.day, stamp, consumed: o.consumed_neurons };
 }
-async function jsonBody(request) {
+async function jsonBody(request,raw=false) {
   const length = request.headers.get("content-length");
   if (length !== null && (!/^\d+$/.test(length) || Number(length) > 4096)) throw new Error("body");
   const reader = request.body?.getReader();
@@ -55,7 +56,8 @@ async function jsonBody(request) {
   const data = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) { data.set(chunk,offset); offset += chunk.byteLength; }
-  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(data));
+  const decoded=new TextDecoder("utf-8",{fatal:true}).decode(data);
+  return raw?decoded:JSON.parse(decoded);
 }
 function proofTokenMatches(request, secret) {
   if (typeof secret !== "string" || secret.length < 32 || secret.length > 256) return false;
@@ -72,6 +74,8 @@ export class Quota {
     this.ctx = ctx;
     this.env = env;
     this.sql = ctx.storage.sql;
+    // Missing/invalid receipt config must never initialize or migrate storage.
+    if(receiptModeConfigured(env))return;
     ctx.blockConcurrencyWhile(async () => {
       ctx.storage.transactionSync(() => {
         this.sql.exec("CREATE TABLE IF NOT EXISTS project_lock(id INTEGER PRIMARY KEY CHECK(id=1), auth_block INTEGER NOT NULL CHECK(auth_block IN (0,1)))");
@@ -189,6 +193,19 @@ export class Quota {
   }
   async fetch(request) {
     const url=new URL(request.url);
+    if(receiptModeConfigured(this.env)){
+      if(url.origin!=="https://quota.internal"||url.search||request.method!=="POST"||url.pathname!=="/receipt")return deny(404,"not found");
+      if(request.headers.has("authorization"))return deny(403,"not authorized");
+      try{
+        const b=await loadReceiptBinding(this.env,Date.now());
+        if(!await verifyReceiptBinding(b,request.headers.get("x-vietlaw-receipt-signature"),Date.now()))return deny(403,"not authorized");
+        const raw=await jsonBody(request,true);
+        if(!exactReceiptQuery(raw))return deny(400,"invalid request");
+        if(!receiptActive(b,Date.now()))return response(200,unknownReceipt());
+        const result=lookupHistoricalReceipt(this.sql,Date.now());
+        return response(200,receiptActive(b,Date.now())?result:unknownReceipt());
+      }catch{return response(200,unknownReceipt());}
+    }
     if (url.origin!=="https://quota.internal" || url.search || request.method!=="POST") return deny(404,"not found");
     if (!["/reserve","/reserve-one-shot","/finish","/proof"].includes(url.pathname)) return deny(404,"not found");
     if (url.pathname==="/proof" && (this.env.ADMIN_BEARER_SECRET === this.env.INTERNAL_BEARER_SECRET || !proofTokenMatches(request,this.env.ADMIN_BEARER_SECRET))) return deny(403,"proof update not authorized");
