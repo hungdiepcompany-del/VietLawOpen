@@ -1,3 +1,4 @@
+import { signedModeConfigured, loadOneShot, verifyOneShot, activeAt } from "./one-shot.js";
 // VietLawOpen Workers AI quota. One named SQLite-backed DO for the whole project.
 // Account-level attestation is necessarily shared-usage evidence, not an atomic
 // reservation for other Workers; provider-enforced Free plan remains mandatory.
@@ -89,6 +90,7 @@ export class Quota {
           outcome TEXT CHECK(outcome IS NULL OR outcome IN ('success','authorization','rate','quota','uncertain')),
           UNIQUE(source_sha256,prompt_sha256)
         )`);
+        this.sql.exec("CREATE TABLE IF NOT EXISTS one_shot_claim (id TEXT PRIMARY KEY, binding_sha256 TEXT NOT NULL, claimed_ms INTEGER NOT NULL)");
       });
     });
   }
@@ -111,13 +113,21 @@ export class Quota {
     if (typeof raw !== "string" || raw.length>4096) return null;
     try { return validatedProof(JSON.parse(raw),now); } catch { return null; }
   }
-  reserve(o, now) {
-    if (!exact(o,["source_sha256","prompt_sha256","dispatch_id"])
+  reserve(o, now, oneShot = null) {
+    if (!exact(o,oneShot?["source_sha256","prompt_sha256","dispatch_id","one_shot_id","binding_sha256"]:["source_sha256","prompt_sha256","dispatch_id"])
       || ![o.source_sha256,o.prompt_sha256,o.dispatch_id].every(s=>typeof s==="string" && HASH.test(s))) {
       return deny(400,"invalid reservation");
     }
+    if(oneShot && (o.source_sha256!==oneShot.source_sha256||o.prompt_sha256!==oneShot.prompt_sha256||
+      o.dispatch_id!==oneShot.prompt_sha256||o.one_shot_id!==oneShot.one_shot_id||
+      o.binding_sha256!==oneShot.binding_sha256||!activeAt(oneShot,now)))return deny(403,"invalid candidate");
     const day=dayOf(now);
     return this.ctx.storage.transactionSync(() => {
+      // A valid signed one-shot id is consumed once even on a denied reservation.
+      if(oneShot){
+        if(this.sql.exec("SELECT id FROM one_shot_claim LIMIT 1").toArray().length)return deny(409,"candidate consumed");
+        this.sql.exec("INSERT INTO one_shot_claim(id,binding_sha256,claimed_ms) VALUES(?,?,?)",o.one_shot_id,o.binding_sha256,now);
+      }
       // Fail-closed if no fresh proof or valid operator attestation.
       if(this.sql.exec("SELECT auth_block FROM project_lock WHERE id=1").toArray()[0]?.auth_block!==0) return deny(429,"authorization blocked; operator review required");
       const p=this.envProof(now);
@@ -126,8 +136,13 @@ export class Quota {
       const duplicate=this.sql.exec("SELECT id FROM reservation WHERE id=? OR (source_sha256=? AND prompt_sha256=?) LIMIT 1",
         o.dispatch_id,o.source_sha256,o.prompt_sha256).toArray();
       if (duplicate.length) return deny(409,"already reserved; never dispatch again");
+      // One exact independently attested native Free candidate may rely on
+      // provider hard stop when numerical account-wide usage is unavailable.
+      // No fabricated counter or proof timestamp: preserve the known lower
+      // bound, and never relax the ordinary numerical-proof route.
+      if(oneShot)this.ensureDay(day);
       const budget=this.dayRow(day);
-      if (!budget || budget.proof_ms < 0 || now-budget.proof_ms>PROOF_MAX_AGE_MS || budget.proof_ms>now) {
+      if (!budget || (!oneShot&&(budget.proof_ms < 0 || now-budget.proof_ms>PROOF_MAX_AGE_MS || budget.proof_ms>now)) || (oneShot&&budget.proof_ms>now)) {
         return deny(503,"fresh verified Free usage proof unavailable");
       }
       if (budget.blocked) return deny(429,"day blocked by previous provider outcome");
@@ -175,13 +190,21 @@ export class Quota {
   async fetch(request) {
     const url=new URL(request.url);
     if (url.origin!=="https://quota.internal" || url.search || request.method!=="POST") return deny(404,"not found");
-    if (!["/reserve","/finish","/proof"].includes(url.pathname)) return deny(404,"not found");
+    if (!["/reserve","/reserve-one-shot","/finish","/proof"].includes(url.pathname)) return deny(404,"not found");
     if (url.pathname==="/proof" && (this.env.ADMIN_BEARER_SECRET === this.env.INTERNAL_BEARER_SECRET || !proofTokenMatches(request,this.env.ADMIN_BEARER_SECRET))) return deny(403,"proof update not authorized");
     let o;
     try {o=await jsonBody(request);} catch {return deny(400,"invalid body");}
     const now=Date.now();
     try {
-      if (url.pathname==="/reserve") return this.reserve(o,now);
+      if (url.pathname==="/reserve") {
+        if(signedModeConfigured(this.env))return deny(403,"candidate mode isolates ordinary reserve");
+        return this.reserve(o,now);
+      }
+      if(url.pathname==="/reserve-one-shot"){
+        const b=await loadOneShot(this.env,now);
+        if(!await verifyOneShot(b,request.headers.get("x-vietlaw-one-shot-signature"),Date.now()))return deny(403,"candidate not authorized");
+        return this.reserve(o,Date.now(),b);
+      }
       if (url.pathname==="/finish") return this.finish(o,now);
       const p=validatedProof(o,now);
       if (!p) {

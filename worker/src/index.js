@@ -1,4 +1,5 @@
 import { ADMITTED } from "./admitted.js";
+import { signedModeConfigured, loadOneShot, verifyOneShot, activeAt } from "./one-shot.js";
 export { Quota } from "./quota.js";
 
 export const MODEL = "@cf/aisingapore/gemma-sea-lion-v4-27b-it";
@@ -151,11 +152,12 @@ async function pinnedRequest(admitted, sourceHash) {
     anchor:item.anchor,version:item.document_version_sha256,text:item.text };
 }
 
-const quotaRequest = (stub, path, body, proofToken) => stub.fetch(new Request("https://quota.internal" + path, {
+const quotaRequest = (stub, path, body, proofToken, signature) => stub.fetch(new Request("https://quota.internal" + path, {
   method: "POST",
   headers: {
     "content-type": "application/json",
     ...(proofToken ? { authorization: "Bearer " + proofToken } : {}),
+    ...(signature ? { "x-vietlaw-one-shot-signature": signature } : {}),
   },
   body: JSON.stringify(body),
 }));
@@ -232,11 +234,18 @@ export function createHandler(admitted = ADMITTED) {
         return reply(404, { status: "NotFound" });
       }
       const admin = url.pathname === "/admin/proof";
-      if (!configuredSecrets(env) ||
-          !await authorized(request, admin ? env.ADMIN_BEARER_SECRET : env.INTERNAL_BEARER_SECRET)) {
+      if (!configuredSecrets(env)) return reply(401, { status: "Unauthorized" });
+      let oneShot=null, signature=null;
+      if (!admin && signedModeConfigured(env)) {
+        // Explicit candidate mode isolates the ordinary bearer path.
+        if (request.headers.has("authorization")) return reply(401,{status:"Unauthorized"});
+        oneShot=await loadOneShot(env,Date.now());
+        signature=request.headers.get("x-vietlaw-one-shot-signature");
+        if (!await verifyOneShot(oneShot,signature,Date.now())) return reply(401,{status:"Unauthorized"});
+      } else if (!await authorized(request, admin ? env.ADMIN_BEARER_SECRET : env.INTERNAL_BEARER_SECRET)) {
         return reply(401, { status: "Unauthorized" });
       }
-      if (env.ENABLE_INFERENCE !== "true" || env.ACCOUNT_PLAN_VERIFIED !== "FREE" ||
+      if ((!oneShot&&(env.ENABLE_INFERENCE !== "true" || env.ACCOUNT_PLAN_VERIFIED !== "FREE")) ||
           !env.AI?.run || !env.QUOTA?.get || !env.QUOTA?.idFromName) return defer();
       if (admin) {
         // Operator attests to a fresh, manually observed provider usage proof.
@@ -250,16 +259,21 @@ export function createHandler(admitted = ADMITTED) {
       const sourceHash = await readSourceHash(request);
       if (!sourceHash) return reply(400, { status: "InvalidRequest" });
       const input = await pinnedRequest(admitted, sourceHash);
-      if (!input) return defer();
+      if (!input || (oneShot&&(sourceHash!==oneShot.source_sha256||input.promptHash!==oneShot.prompt_sha256||input.version!==oneShot.document_version_sha256||!activeAt(oneShot,Date.now())))) return defer();
 
       const stub = env.QUOTA.get(env.QUOTA.idFromName("vietlawopen"));
-      const reservation = await quotaRequest(stub, "/reserve", {
+      const reservation = await quotaRequest(stub, oneShot?"/reserve-one-shot":"/reserve", {
         source_sha256: sourceHash, prompt_sha256: input.promptHash, dispatch_id: input.promptHash,
-      });
+        ...(oneShot?{one_shot_id:oneShot.one_shot_id,binding_sha256:oneShot.binding_sha256}:{}),
+      },null,signature);
       if (reservation.status !== 200) return defer();
       const receipt = await reservation.json();
       if (receipt.reservation_id !== input.promptHash) return defer();
 
+      if(oneShot&&!activeAt(oneShot,Date.now())){
+        await quotaRequest(stub,"/finish",{reservation_id:receipt.reservation_id,outcome:"uncertain"});
+        return defer();
+      }
       let result;
       let outcome = "uncertain";
       try {
@@ -267,7 +281,7 @@ export function createHandler(admitted = ADMITTED) {
         const response = await env.AI.run(MODEL, {
           prompt: input.prompt, raw: true, stream: false, max_tokens: MAX_OUTPUT, temperature: 0,
         });
-        result = checkedResult(response, input);
+        if(!oneShot||activeAt(oneShot,Date.now())) result = checkedResult(response, input);
         if (result) outcome = "success";
       } catch (error) {
         outcome = failureType(error);
@@ -277,7 +291,7 @@ export function createHandler(admitted = ADMITTED) {
       const finish = await quotaRequest(stub, "/finish", {
         reservation_id: receipt.reservation_id, outcome,
       });
-      if (!finish.ok || outcome !== "success") return defer();
+      if (!finish.ok || outcome !== "success" || (oneShot&&!activeAt(oneShot,Date.now()))) return defer();
       return reply(200, {
         status: "DraftUnverified", source_sha256: sourceHash,
         prompt_sha256: input.promptHash, document_version_sha256:input.version, anchor:input.anchor, model: MODEL, provider_receipt_id:receipt.reservation_id, draft: result.draft,
