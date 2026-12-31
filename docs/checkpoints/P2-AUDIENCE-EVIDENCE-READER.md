@@ -1,0 +1,4 @@
+# Evidence-based audience facets in the reader — 2026-12-31
+
+Source: 6e82c0d7409250e857ee21c4273c52712e7512ff (parent 8c8f080). CORPUS/ACCEPTANCE audience evidence previously validated then discarded by both exact loaders. Now 27 existing tag records from the 15 reviewed documents, 6 audience facets, appear in a collapsed reader-only panel: approved facet, rationale, exact quote and link to its article. No inferred classification, new content, status advice or corpus changes. Escaped text; navigation and index unchanged.
+Focused offline test PASS (15 docs, all 27 anchors/quotes/rationales, 6 facets, no evidence panel elsewhere, synthetic escape fixture); static reader build PASS 26 files. Homepage identical SHA-256 cebfced63a6dd9ee57aa5d0657e1173cb9b117802ec64001c48eaf82bd1a9dd6, 18,739 bytes. No browser/live verification. AI off, no paid API, source fetch, deployment or main merge.
