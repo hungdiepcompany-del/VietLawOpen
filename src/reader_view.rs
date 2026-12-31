@@ -76,15 +76,56 @@ footer{border-top:1px solid var(--line);padding-block:20px;background:#fff;font-
 footer p{margin-bottom:8px}
 @media(min-width:768px){.wrap{padding-inline:24px}.panel,.card,.notice{padding:24px}dl{grid-template-columns:max-content minmax(0,1fr);column-gap:20px}dd{margin-top:8px}}
 @media(min-width:1024px){.read-grid{grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:32px}.toc{grid-column:2;grid-row:1}.reader{grid-column:1;grid-row:1}}
+.catalog{font-size:.95rem}
+.catalog .eyebrow{font-size:.74rem;text-transform:uppercase;letter-spacing:.12em;margin:0;color:var(--link)}
+.catalog h1{font-size:clamp(1.65rem,3vw,2.3rem);margin:0 0 .35em}
+.catalog .facet-list{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 5px}
+.catalog .facet-list li{flex:none}
+.catalog .facet-list a{padding:6px 9px;font-size:.82rem}
+.catalog .panel{padding:10px 14px;margin:6px 0 12px}
+.catalog #doc-search-heading,.catalog .search-field:has(#doc-search-q) label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.catalog #doc-search-help,.catalog #doc-search-status{font-size:.84rem;color:var(--muted);margin:0 0 4px}
+.catalog #doc-search-status:empty,.catalog #doc-search-results:empty{display:none}
+.catalog .search-main{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.catalog #doc-search-controls{gap:0}
+.catalog .search-options summary{font-size:.88rem}
+.catalog .group-title{font-size:1.08rem;margin:0 0 2px}
+.catalog .catalog-count{color:var(--muted);font-size:.85rem;margin:0 0 8px}
+.catalog-table{width:100%;border-spacing:0;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden;font-variant-numeric:tabular-nums}
+.catalog-table th,.catalog-table td{text-align:left;vertical-align:top;padding:9px 10px;border-top:1px solid var(--line)}
+.catalog-table thead th{border:0;background:var(--wash);color:var(--ink);font-size:.75rem;letter-spacing:.015em}
+.catalog-table tbody tr:hover,.catalog-table tbody tr:focus-within{background:#f6faf8}
+.catalog-table tbody th{width:44%;font-weight:400}
+.catalog-table td{font-size:.85rem}
+.catalog-table .record{display:block;min-height:44px;text-decoration:none;line-height:1.4}
+.catalog-table .record:hover .title,.catalog-table .record:focus-visible .title{text-decoration:underline}
+.catalog-table .ref{display:block;font-size:.76rem;font-weight:700}
+.catalog-table .title{display:block;font-weight:650;color:var(--ink)}
+.catalog-table .issuer{display:block;color:var(--muted);font-size:.78rem}
+.catalog-table .date{white-space:nowrap}
+.catalog-table .status{color:#73500b}
+@media(min-width:1000px){.catalog .facet-list{flex-wrap:wrap}}
+@media(max-width:767px){
+.catalog-table,.catalog-table tbody{display:block}
+.catalog-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.catalog-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px;padding:10px 12px}
+.catalog-table tbody tr+tr{border-top:1px solid var(--line)}
+.catalog-table tbody th,.catalog-table tbody td{border:0;width:auto;padding:0}
+.catalog-table tbody th,.catalog-table .aud,.catalog-table .status{grid-column:1/-1}
+.catalog-table td{line-height:1.4}
+.catalog-table td::before{content:attr(data-label) ": ";font-weight:600;color:var(--muted);font-size:.78rem}
+.catalog-table .date{white-space:normal}
+}
+
 @media print{header,.toc,.skip,.actions,.reader-jump,.reader-return,footer .nav-list{display:none}body{background:#fff;color:#000}.wrap{width:100%;padding:0}.read-grid{display:block}.reader{max-width:none}.notice{border:1px solid #999}a{color:#000}}
 "#;
 
 // Exact CSS bytes, independently verified on every static build. Shared asset
 // avoids repeating the full stylesheet in each legal text/catalog HTML.
-pub const STYLE_SHA256: &str = "270c7d5b8737e347aaee4932ad85094cebaa7d56a5d5398f79bf8eb1fdf14497";
+pub const STYLE_SHA256: &str = "5d0b5e132facdf59461e5addbbab0c177c9949c7fe7f81ba7cd87215883f409f";
 pub const STYLE_PATH: &str =
-    "reader-style-270c7d5b8737e347aaee4932ad85094cebaa7d56a5d5398f79bf8eb1fdf14497.css";
-const STYLE_SRI: &str = "sha256-Jwx9W4c340eq7kkyrYUJTOuqfVal1TmPeb+Osf3xRJc=";
+    "reader-style-5d0b5e132facdf59461e5addbbab0c177c9949c7fe7f81ba7cd87215883f409f.css";
+const STYLE_SRI: &str = "sha256-XQteEy+s31lGHlrdu6sMF3yZScf+f4G6fNhyFYg/QJ8=";
 
 fn begin(title: &str) -> String {
     format!(
@@ -207,11 +248,7 @@ pub(crate) fn render_catalog_with_review(
         .iter()
         .filter(|doc| seen.insert(doc.document.text().doc_key.as_str()))
         .collect();
-    write!(
-        &mut h,
-        "<p class=\"eyebrow\">Thư viện pháp luật Việt Nam · Bản tra cứu độc lập</p><h1>{}</h1><p>Đọc văn bản theo nhóm đối tượng. Danh mục chỉ hiển thị tài liệu đã được đưa vào bản tra cứu; không đại diện cho toàn bộ hệ thống pháp luật.</p>",
-        esc(facet.label())
-    ).unwrap();
+    h.push_str(r#"<div class="catalog"><p class="eyebrow">Thư viện pháp luật Việt Nam</p><h1>Tra cứu văn bản</h1>"#);
     facets(&mut h, &unique, facet);
     h.push_str(&crate::search_view::render_search(
         release_id,
@@ -223,52 +260,40 @@ pub(crate) fn render_catalog_with_review(
         .into_iter()
         .filter(|doc| belongs(doc, facet))
         .collect();
-    write!(
-        &mut h,
-        "<p class=\"meta\">{} văn bản đã đối chiếu</p><p class=\"small catalog-note\">Bản chữ đã đối chiếu và chuẩn hóa; không tái tạo hình ảnh/bố cục gốc. {} Phạm vi và nguồn được ghi riêng tại từng văn bản.</p>",
-        selected.len(), if selected.iter().any(|doc| review.is_some_and(|r| r.matches_document(&doc.document))) {
-            "Có tóm tắt AI đã đối chiếu cho riêng Điều 1 của Nghị quyết 110."
-        } else { "Chưa có tóm tắt AI được kiểm chứng." }
-    )
-    .unwrap();
+    write!(h, r#"<h2 class="group-title">{}</h2><p class="catalog-count">{} văn bản trong danh mục · Không đại diện toàn bộ hệ thống pháp luật.</p>"#, esc(facet.label()), selected.len()).unwrap();
     if selected.is_empty() {
-        h.push_str("<section class=\"panel\"><h2>Chưa có văn bản cho nhóm này</h2><p>Danh mục đang bổ sung nguồn đã được kiểm chứng. Không có kết quả ở đây không có nghĩa là lĩnh vực này không có văn bản pháp luật.</p><ul class=\"actions\"><li><a href=\"/catalog/tat-ca/\">Xem tất cả văn bản</a></li><li><a href=\"/\">Quay lại nguồn tra cứu</a></li></ul></section>");
+        h.push_str(r#"<p>Chưa có văn bản cho nhóm này. <a href="/catalog/tat-ca/">Xem tất cả văn bản</a>.</p>"#);
     } else {
+        h.push_str(r#"<table class="catalog-table" aria-label="Danh mục văn bản"><thead><tr><th scope="col">Văn bản / Cơ quan</th><th scope="col">Nhóm đối tượng</th><th scope="col">Ngày ban hành</th><th scope="col">Hiệu lực ghi trên văn bản</th><th scope="col">Hiệu lực hiện tại</th></tr></thead><tbody>"#);
         for doc in selected {
             let d = doc.document.text();
-            let mut scoped_notice = crate::source_status_events::render_notice(doc, true)?;
-            scoped_notice.push_str(&crate::hue_source_relations::render_notice(doc, true)?);
-            if d.doc_key == "chinhphu:215244" {
-                scoped_notice.push_str("<p class=\"small\">Bản hợp nhất xác thực ngày 27/08/2025, không phải luật ban hành mới; <a href=\"/documents/luat-52-2014-qh13/\">xem bản gốc lịch sử 2014</a>.</p>");
-            } else if d.doc_key == "chinhphu:175351" {
-                scoped_notice.push_str("<p class=\"small\">Bản gốc lịch sử năm 2014. <a href=\"/documents/vbhn-121-2025-vpqh/\">Đọc riêng văn bản hợp nhất 27/08/2025</a>.</p>");
-            }
-            // Dedicated version/jurisdiction notices already explain the scope on these
-            // cards. The full normalization note remains in each linked reader.
-            if scoped_notice.is_empty() {
-                write!(&mut scoped_notice, "<p>{}</p>", esc(&doc.coverage_note)).unwrap();
-            }
-            if matches!(d.doc_key.as_str(), "chinhphu:219043" | "chinhphu:220948")
-                && let Some(start) = &d.stated_effective_on
-            {
-                write!(
-                    &mut scoped_notice,
-                    "<p>Mốc bắt đầu ghi trong văn bản: {}.</p>",
-                    esc(start)
-                )
-                .unwrap();
-            }
-            // The heading is the primary read link. Link the exact attribution directly
-            // to the official record, instead of repeating the same links in an action bar.
-            write!(&mut h,
-                r#"<article class="card"><h2><a href="{}">{}</a></h2><p>{} · {} · {} · {} · Hiệu lực hiện tại: Chưa xác minh.</p>{}<p><a class="source-page" href="{}">Hồ sơ · {}</a></p></article>"#,
-                esc(&doc.route), esc(&d.title), esc(&doc.kind), esc(&d.number), esc(&d.issuer),
-                esc(d.issued_on.as_deref().unwrap_or("Ngày ban hành chưa rõ")),
-                scoped_notice, esc(doc.document.source_url()),
-                esc(doc.document.attribution())
-            ).unwrap();
+            let groups = doc
+                .audiences
+                .iter()
+                .map(|a| esc(a.label()))
+                .collect::<Vec<_>>()
+                .join(" · ");
+            let effective =
+                d.stated_effective_on
+                    .as_deref()
+                    .unwrap_or(if d.doc_key == "chinhphu:215244" {
+                        "Không có ngày riêng"
+                    } else {
+                        "Chưa xác minh"
+                    });
+            write!(h, r#"<tr><th scope="row"><a class="record" href="{}"><span class="ref">{} · {}</span><span class="title">{}</span></a><span class="issuer">{}</span></th><td class="aud" data-label="Đối tượng">{}</td><td class="date" data-label="Ban hành">{}</td><td class="date" data-label="Hiệu lực ghi nhận">{}</td><td class="status" data-label="Hiệu lực hiện tại">Chưa xác minh</td></tr>"#,
+                esc(&doc.route), esc(&doc.kind), esc(&d.number), esc(&d.title), esc(&d.issuer), if groups.is_empty() {"Chưa phân nhóm"} else {&groups},
+                esc(d.issued_on.as_deref().unwrap_or("Chưa xác minh")), esc(effective)).unwrap();
         }
+        h.push_str("</tbody></table>");
     }
+    if docs
+        .iter()
+        .any(|doc| review.is_some_and(|r| r.matches_document(&doc.document)) && belongs(doc, facet))
+    {
+        h.push_str("<p class=\"small\">Điều 1 Nghị quyết 110 có tóm tắt AI đã đối chiếu trong trang văn bản.</p>");
+    }
+    h.push_str("</div>");
     end(&mut h, None);
     Ok(h)
 }

@@ -1,4 +1,4 @@
-//! The complete static catalog must stay usable before search JS or JSON is loaded.
+//! Compact reference catalog: source evidence stays in the individual reader.
 #[test]
 fn complete_catalog_fits_initial_html_budget() {
     let pages = vietlawopen::real_reader::pages().unwrap();
@@ -7,14 +7,22 @@ fn complete_catalog_fits_initial_html_budget() {
     let rows = index["rows"].as_array().unwrap();
     assert!(home.len() <= 20 * 1024, "home HTML: {} bytes", home.len());
     assert_eq!(home, &pages["catalog/tat-ca/index.html"]);
+    assert_eq!(home.matches(r#"<th scope="row">"#).count(), rows.len());
     assert_eq!(
-        home.matches(r#"<article class="card">"#).count(),
+        home.matches(r#"data-label="Hiệu lực hiện tại">Chưa xác minh"#)
+            .count(),
         rows.len()
     );
+    assert_eq!(
+        home.matches(r#"data-label="Hiệu lực ghi nhận""#).count(),
+        rows.len()
+    );
+    assert!(!home.contains("<blockquote>") && !home.contains(r#"class="source-page""#));
     for row in rows {
         let route = row["route"].as_str().unwrap();
         let source = row["source_url"].as_str().unwrap().replace('&', "&amp;");
-        assert!(home.contains(&format!(r#"<h2><a href="{route}">"#)));
-        assert!(home.contains(&format!(r#"href="{source}">Hồ sơ"#)));
+        assert!(home.contains(&format!(r#"<a class="record" href="{route}">"#)));
+        let reader = &pages[&format!("{}index.html", route.trim_start_matches('/'))];
+        assert!(reader.contains(&format!(r#"href="{source}""#)));
     }
 }
