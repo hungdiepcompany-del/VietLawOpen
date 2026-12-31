@@ -497,13 +497,12 @@ fn compare_inner(now: u64, i: AcquisitionInput<'_>, a: Authority<'_>) -> Outcome
         return Outcome::Hold(ExtractionConflict);
     }
     let latest = prev.iter().max_by_key(|v| v.generation);
-    if let Some(last) = latest {
-        if c.generation < last.generation
+    if let Some(last) = latest
+        && (c.generation < last.generation
             || (c.generation == last.generation
-                && (version != last.version_sha256 || sha(i.evidence) != last.evidence_sha256))
-        {
-            return Outcome::Hold(StaleGeneration);
-        }
+                && (version != last.version_sha256 || sha(i.evidence) != last.evidence_sha256)))
+    {
+        return Outcome::Hold(StaleGeneration);
     }
     if l.versions.len() >= MAX_LEDGER && latest.is_none_or(|v| v.generation != c.generation) {
         return Outcome::Hold(InvalidPriorLedger);
