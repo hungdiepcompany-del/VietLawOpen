@@ -767,8 +767,26 @@ pub fn release_id() -> String {
     sha256(format!("vietlaw-reader-v2|{ordered}").as_bytes())
 }
 pub fn pages() -> Result<BTreeMap<String, String>, CorpusError> {
+    pages_with_review(None)
+}
+/// Release-controller entry point; no public input is treated as a trusted pin.
+pub fn pages_with_review(
+    review: Option<&crate::reviewed_summary::ReviewedSectionSummary>,
+) -> Result<BTreeMap<String, String>, CorpusError> {
     let docs = load_registry()?;
-    let release = release_id();
+    let release = match review.filter(|r| docs.iter().any(|doc| r.matches_document(&doc.document)))
+    {
+        Some(r) => sha256(
+            format!(
+                "reviewed-reader-v1|{}|{}|{}",
+                release_id(),
+                r.receipt_sha256(),
+                r.review_sha256()
+            )
+            .as_bytes(),
+        ),
+        None => release_id(),
+    };
     let index = crate::search_view::build_registry_client_index(&release, &docs)
         .map_err(|_| CorpusError("search index generation failed"))?;
     let index_sha = sha256(index.as_bytes());
@@ -782,18 +800,26 @@ pub fn pages() -> Result<BTreeMap<String, String>, CorpusError> {
     );
     out.insert(
         "index.html".into(),
-        crate::reader_view::render_catalog(&docs, Audience::All, &release, &index_sha)?,
+        crate::reader_view::render_catalog_with_review(
+            &docs,
+            Audience::All,
+            &release,
+            &index_sha,
+            review,
+        )?,
     );
     for facet in Audience::ALL {
         out.insert(
             format!("catalog/{}/index.html", facet.slug()),
-            crate::reader_view::render_catalog(&docs, facet, &release, &index_sha)?,
+            crate::reader_view::render_catalog_with_review(
+                &docs, facet, &release, &index_sha, review,
+            )?,
         );
     }
     for doc in &docs {
         out.insert(
             format!("{}index.html", doc.route.trim_start_matches('/')),
-            crate::reader_view::render_document(doc)?,
+            crate::reader_view::render_document_with_review(doc, review)?,
         );
     }
     out.insert("search-index.json".into(), index);
@@ -814,7 +840,13 @@ pub struct Artifact {
 /// Build only into a new directory. Stale/extra output is not reused, even
 /// if it appears valid; never removes existing user files or fixture dumps.
 pub fn build_reader(out: &Path) -> io::Result<Vec<Artifact>> {
-    let expected = pages().map_err(io::Error::other)?;
+    build_reader_with_review(out, None)
+}
+pub fn build_reader_with_review(
+    out: &Path,
+    review: Option<&crate::reviewed_summary::ReviewedSectionSummary>,
+) -> io::Result<Vec<Artifact>> {
+    let expected = pages_with_review(review).map_err(io::Error::other)?;
     fs::create_dir(out)?;
     let mut receipt = Vec::new();
     for (name, text) in expected {

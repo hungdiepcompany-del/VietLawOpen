@@ -92,6 +92,17 @@ pub struct ReviewedSectionSummary {
     reviewed_on: String,
 }
 impl ReviewedSectionSummary {
+    pub(crate) fn matches_document(&self, doc: &CorpusDocument) -> bool {
+        doc.text().doc_key == "chinhphu:215927"
+            && doc.version_hash() == VERSION
+            && doc
+                .source_proof()
+                .is_some_and(|proof| proof.pdf_sha256 == PDF)
+            && doc.section(ANCHOR).is_some_and(|section| {
+                serde_json::to_vec(&(VERSION, ANCHOR, &section.text))
+                    .is_ok_and(|source| sha(&source) == SOURCE)
+            })
+    }
     pub fn bullets(&self) -> &[SummaryBullet] {
         &self.bullets
     }
@@ -296,6 +307,35 @@ mod tests {
             bullets: vec![a],
         };
         (d, r, review)
+    }
+    #[test]
+    fn reviewed_reader_only_for_admitted_section() {
+        let (d, mut r, mut a) = fixture();
+        r.draft.bullets[0].text = "<em>synthetic sentinel</em>".into();
+        a.bullets[0].bullet_sha256 = bullet_sha(&r.draft.bullets[0]).unwrap();
+        let rb = serde_json::to_vec(&r).unwrap();
+        a.receipt_sha256 = sha(&rb);
+        let ab = serde_json::to_vec(&a).unwrap();
+        let review = accept_pinned(&d, &rb, &ab, &sha(&ab)).unwrap();
+        let pages = crate::real_reader::pages_with_review(Some(&review)).unwrap();
+        for doc in load_registry().unwrap() {
+            let p = &pages[&format!("{}index.html", doc.route.trim_start_matches('/'))];
+            if doc.document.text().doc_key == "chinhphu:215927" {
+                assert!(p.contains("&lt;em&gt;synthetic sentinel&lt;/em&gt;"));
+                assert!(!p.contains("<em>synthetic sentinel</em>"));
+                assert!(p.contains(review.review_sha256()) && p.contains(review.receipt_sha256()));
+                assert!(p.contains(&r.draft.bullets[0].exact_supporting_quote));
+                assert!(p.contains("Đọc trích dẫn trong Điều 1"));
+                assert!(
+                    crate::reader_view::render_document(&doc)
+                        .unwrap()
+                        .contains("Chưa có tóm tắt AI được kiểm chứng")
+                );
+            } else {
+                assert!(p.contains("Chưa có tóm tắt AI được kiểm chứng"));
+                assert!(!p.contains("synthetic sentinel"));
+            }
+        }
     }
     fn check(doc: &CorpusDocument, r: &Receipt, a: &Review) -> bool {
         let mut a = a.clone();

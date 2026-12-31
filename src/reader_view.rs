@@ -190,6 +190,15 @@ pub fn render_catalog(
     release_id: &str,
     index_sha: &str,
 ) -> Result<String, crate::corpus::CorpusError> {
+    render_catalog_with_review(docs, facet, release_id, index_sha, None)
+}
+pub(crate) fn render_catalog_with_review(
+    docs: &[VerifiedReaderDocument],
+    facet: Audience,
+    release_id: &str,
+    index_sha: &str,
+    review: Option<&crate::reviewed_summary::ReviewedSectionSummary>,
+) -> Result<String, crate::corpus::CorpusError> {
     let mut h = begin(facet.label());
     let mut seen = BTreeSet::new();
     let unique: Vec<_> = docs
@@ -213,8 +222,10 @@ pub fn render_catalog(
         .collect();
     write!(
         &mut h,
-        "<p class=\"meta\">{} văn bản đã đối chiếu</p><p class=\"small catalog-note\">Bản chữ đã đối chiếu và chuẩn hóa; không tái tạo hình ảnh/bố cục gốc. Chưa có tóm tắt AI được kiểm chứng. Phạm vi và nguồn được ghi riêng tại từng văn bản.</p>",
-        selected.len()
+        "<p class=\"meta\">{} văn bản đã đối chiếu</p><p class=\"small catalog-note\">Bản chữ đã đối chiếu và chuẩn hóa; không tái tạo hình ảnh/bố cục gốc. {} Phạm vi và nguồn được ghi riêng tại từng văn bản.</p>",
+        selected.len(), if selected.iter().any(|doc| review.is_some_and(|r| r.matches_document(&doc.document))) {
+            "Có tóm tắt AI đã đối chiếu cho riêng Điều 1 của Nghị quyết 110."
+        } else { "Chưa có tóm tắt AI được kiểm chứng." }
     )
     .unwrap();
     if selected.is_empty() {
@@ -260,6 +271,13 @@ pub fn render_catalog(
 }
 
 pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::corpus::CorpusError> {
+    render_document_with_review(doc, None)
+}
+/// Accept only an opaque section review from the offline release controller.
+pub fn render_document_with_review(
+    doc: &VerifiedReaderDocument,
+    review: Option<&crate::reviewed_summary::ReviewedSectionSummary>,
+) -> Result<String, crate::corpus::CorpusError> {
     let d = doc.document.text();
     let mut h = begin(&d.title);
     h.push_str("<nav aria-label=\"Đường dẫn\" class=\"small\"><a href=\"/catalog/tat-ca/\">Danh mục</a></nav>");
@@ -349,11 +367,21 @@ pub fn render_document(doc: &VerifiedReaderDocument) -> Result<String, crate::co
     }
     write!(
         &mut h,
-        "<li><a href=\"{}\">Xem hồ sơ văn bản</a></li></ul></section><section class=\"panel\" aria-labelledby=\"summary\"><h2 id=\"summary\">Tóm tắt AI</h2><p>Chưa có tóm tắt AI được kiểm chứng. Vui lòng đọc nội dung văn bản và mở PDF gốc để đối chiếu.</p></section>",
+        "<li><a href=\"{}\">Xem hồ sơ văn bản</a></li></ul></section><section class=\"panel\" aria-labelledby=\"summary\"><h2 id=\"summary\">Tóm tắt AI</h2>",
         esc(doc.document.source_url())
     )
     .unwrap();
 
+    if let Some(r) = review.filter(|r| r.matches_document(&doc.document)) {
+        write!(&mut h,r##"<p>Tóm tắt AI đã đối chiếu riêng <a href="#{}">Điều 1</a> của bản văn lịch sử này, không phải toàn văn. Hiệu lực hiện tại: Chưa xác minh.</p><ul>"##,esc(r.anchor())).unwrap();
+        for bullet in r.bullets() {
+            write!(&mut h,r##"<li><p>{}</p><blockquote>{}</blockquote><a href="#{}">Đọc trích dẫn trong Điều 1</a></li>"##,esc(&bullet.text),esc(&bullet.exact_supporting_quote),esc(r.anchor())).unwrap();
+        }
+        write!(&mut h,"</ul><p>Ngày đối chiếu: {} · Mô hình: {}</p><details><summary>Nguồn đối chiếu</summary><p>SHA-256 phiếu kết quả: <code>{}</code></p><p>SHA-256 bản đối chiếu: <code>{}</code></p></details>",esc(r.reviewed_on()),esc(r.model()),esc(r.receipt_sha256()),esc(r.review_sha256())).unwrap();
+    } else {
+        h.push_str("<p>Chưa có tóm tắt AI được kiểm chứng. Vui lòng đọc nội dung văn bản và mở PDF gốc để đối chiếu.</p>");
+    }
+    h.push_str("</section>");
     h.push_str(&crate::legal_relations::render_reviewed_relations(doc)?);
     h.push_str(&crate::additive_relations::render_additive_relations(doc)?);
     h.push_str(&crate::bundle_relations::render_bundle_relations(doc)?);
