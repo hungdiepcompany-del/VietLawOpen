@@ -133,7 +133,7 @@ pub struct CandidatePlan {
 #[derive(Debug, Eq, PartialEq)]
 pub enum Plan {
     Hold(HoldReason),
-    CandidateOnly(CandidatePlan),
+    CandidateOnly(Box<CandidatePlan>),
 }
 
 fn sha(bytes: &[u8]) -> String {
@@ -364,7 +364,7 @@ fn plan_from_authority(
     // atomically reserve against expected journal revision+hash before any GET.
     plans.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
     match plans.into_iter().next() {
-        Some((_, _, p)) => Plan::CandidateOnly(p),
+        Some((_, _, p)) => Plan::CandidateOnly(Box::new(p)),
         None => Plan::Hold(if budget_hold {
             ReplayOrBudget
         } else {
