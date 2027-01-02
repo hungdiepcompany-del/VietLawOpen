@@ -1,0 +1,26 @@
+# P3 — Hanoi publisher key issued; local custody source-ready — 2027-01-02
+
+**Status:** PUBLISHER_KEY_ISSUED / LOCAL_CUSTODY_SOURCE_READY / DECLARATION_AND_REQUEST_CONTRACT_HOLD. This is neither source admission nor an AI release. Predecessor: [Hanoi official API lead](P3-HANOI-OPEN-LEGAL-API-LEAD-20270102.md).
+
+## Actual observed publisher event (nonsecret only)
+
+- The owner registered and signed in personally, then selected the source's 12-month credential. Read-only observation of the signed portal's success dialog confirmed the exact dataset UUID `45b767b6-eaba-450a-aae6-0077c11a2a84`, dataset `dlm31_the_che_van_ban`, key creation success, 12 months with displayed expiry 02/01/2028, and official system-generated email delivery confirmation. No API key value, private endpoint, account identifier, email address, or App ID is retained here.
+- Official public registration form required account purpose and terms/privacy consent; the two policy controls returned unavailable in the public form. The owner's own later successful registration is not evidence that a full dataset Open Declaration, zero-cost limit, permitted processing or data projection is now verified.
+- The signed key request form had a visible use-of-open-data/non-sharing checkbox. No concrete pricing, API rate/quota, complete dataset declaration, or rights for cross-service AI appeared in that observed form. The official guide says credential and actual endpoint are delivered privately. This issuance does not imply permission to call arbitrary URLs or copy full text.
+
+## Actual source-only custody work
+
+- `worker/tools/hanoi-publisher-private-custody.ps1` SHA-256 `23a5a8ad4ce083d90fcbc23efe428f45e75d5cbe026ce0f534a2e0baf95105a1`.
+- Fixed publisher dataset/term; conservative stop at start of expiry date in Hanoi if no exact timestamp. Default status is `HANOI_APPROVAL_HOLD`; `-Enroll` fails before any prompt while reviewed approval is deliberately null. A later separately reviewed patch must pin actual official evidence hashes, exact documented HTTPS path, metadata-only, zero-cost and positive rate contract; never substitute arbitrary caller input for approval.
+- The future owner-local interactive entry holds endpoint and key separately from Cloudflare ADMIN/INTERNAL. Hidden SecureString entry only in private non-redirected Windows PowerShell Desktop ConsoleHost; CurrentUser DPAPI encryption, fixed LocalAppData folder outside repo, non-reparse ancestors, protected owner-only ACL, exclusive creation without overwrite. HTTPS exact `data.hanoi.gov.vn` host; exact approved canonical path, reject user-info, query, fragment, custom ports. If official documented endpoint differs in pattern, HOLD and separately review source-specific constraints; never widen by guessing.
+- Credential and endpoint are not shell arguments, environment variables, logs, public source or controller inputs. No decrypt/export command, no network dispatch, no schedule, no API integration or AI action. No private data stored on this source-ready run.
+- Medium ran offline parser/default-HOLD/enrollment-HOLD and one synthetic in-memory DPAPI encrypt/decrypt (length check), all PASS. No real enrollment/path creation or ACL write exercised: NOT_RUN, pending actual evidence. High reviewed the source and pinned the SHA. No broad QA or data fixture.
+
+## Next practical protected workflow (do not replay registration)
+
+1. Owner locates the official system email privately and opens documentation/terms links only after confirming publisher domain. Keep actual credential and private endpoint out of chat, source control and agent output. The official guidance links remain [API registration](https://data.hanoi.gov.vn/connect/request-key?dataset=45b767b6-eaba-450a-aae6-0077c11a2a84) and [API usage](https://data.hanoi.gov.vn/connect/usage?dataset=45b767b6-eaba-450a-aae6-0077c11a2a84). No further registration or email has been sent by agents.
+2. Read actual dataset-specific Open Declaration, official terms, free/charge schedule, quota/rate, metadata projection/one-record limit and stop conditions from signed portal or official linked documentation. Record only public document URLs and hashes/status of privileged evidence; no secrets. If unavailable, HOLD instead of assuming permission or cost.
+3. Once verified, pin approved exact endpoint constraint and rights evidence in reviewed source. Owner enters actual endpoint and key privately using the source-specific `powershell.exe -NoProfile -File D:\CODE\VietLawOpen\worker\tools\hanoi-publisher-private-custody.ps1 -Enroll` only under that reviewed revision and in a private non-transcribed local console. Current revision deliberately refuses enrollment; do not ask owner to enter key yet.
+4. Separate future authorization for one low-rate, limited response, metadata-only source read; never fetch full corpus, invent an endpoint or query, pass raw response to AI, persist unsafe personal data or auto-publish. Confirm canonical official record/PDF/version and effective-status independently. AI/source admission and periodic update remain distinct gates.
+
+Source allowlist/budgets, existing Worker/controller, prior reservations and production are unchanged. Candidate corpus unchanged.
