@@ -1,8 +1,9 @@
 // Source-only normal Free caller journal state machine. No transport, API,
 // credentials, actual receipt authentication, AI invocation or runtime import.
 // OFF by default; separately reviewed live markers never authorize transport.
-import { open } from "node:fs/promises";
-import { join, dirname } from "node:path";
+import { open, lstat, realpath } from "node:fs/promises";
+import { join, dirname, isAbsolute, relative, sep } from "node:path";
+import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { privateScratch, syncDirectory } from "./one-shot-caller-journal.mjs";
 
@@ -21,6 +22,11 @@ const OLD_PROMPT = "0d2b7c62f6014b0313878af37d2e8fc6ce5bc311f24d94240012b2d8e038
 const HELD_ND466_SOURCE="b4a7e97755b4b0beb449a2cc34894c686044ba5ec8f6d334aefbf6ffd8eea421";
 const HELD_ND466_VERSION="0b4c47386bef750d6f48f6f0b7d8f594d7f4721466191fab5c6371cbe9fab1e4";
 const HELD_ND466_PROMPT="6a5028e7debc5c2757262cfc98ecf83fb9792a1682b9437c03de20c48b0daf84";
+// NQ54 actual request reached REQUEST_STARTED then TRANSPORT_UNCONFIRMED. No replay even in fresh scratch.
+const HELD_NQ54_SOURCE="5d84cd14ccf1555f61c7b8fd3d7a696984653f9677bea2d9150c420f19af83c2";
+const HELD_NQ54_VERSION="995640e9c46d0061edcbe62306c7f2292d946a7b77d9bdb2703b1806774abf2f";
+const HELD_NQ54_PROMPT="16f2e8646452e7a880c8f78f8978e6ea94a54539d4fd7e4829eed33f055cd176";
+export const SIGNED_TRANSPORT_DETAILS=Object.freeze(["DNS_UNCONFIRMED","CONNECT_TIMEOUT","CONNECT_REFUSED","TLS_UNCONFIRMED","SOCKET_UNCONFIRMED","RESPONSE_TIMEOUT","ABORTED_OR_TIMEOUT","OTHER_UNCONFIRMED"]);
 const HEX = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_TIME = 253402300799999;
@@ -56,6 +62,7 @@ function snapshot(o){
      !uuid(b.worker_version_id)||!uuid(b.worker_deployment_id)||b.worker_version_id===b.worker_deployment_id||
      b.source_sha256===OLD_SOURCE||b.document_version_sha256===OLD_VERSION||b.prompt_sha256===OLD_PROMPT||
      b.source_sha256===HELD_ND466_SOURCE||b.document_version_sha256===HELD_ND466_VERSION||b.prompt_sha256===HELD_ND466_PROMPT||
+     b.source_sha256===HELD_NQ54_SOURCE||b.document_version_sha256===HELD_NQ54_VERSION||b.prompt_sha256===HELD_NQ54_PROMPT||
      typeof b.anchor!=="string"||!(/^[A-Za-z0-9_-]{1,128}$/).test(b.anchor)||
      !int(b.prompt_token_bound,1,1500)||!time(b.plan_observed_at_ms)||!time(b.expires_at_ms)||
      b.expires_at_ms<=b.plan_observed_at_ms||b.expires_at_ms-b.plan_observed_at_ms>300000||
@@ -87,13 +94,30 @@ function checkedMetadata(value,b,pin){
  * transport/result and independently validate the exact quote and receipt.
  * This module has no callback that could issue a request, even after READY.
  */
-export async function openNormalFreeJournal({mode,directory,binding,expectedBindingSha256,clock=Date.now}={}){
+// Explicit trusted local cloud custody input; never an HTTP-supplied field.
+// Actual persistence still depends on the selected authorized workspace; fsync
+// and same-device owner-only paths are not perpetual provider storage proof.
+async function assertCloudCustody(directory,custody){
+  if(process.platform!=="linux"||!exact(custody,["workspaceRoot","privateRoot"])||
+     ![custody.workspaceRoot,custody.privateRoot].every(x=>typeof x==="string"&&isAbsolute(x)))throw Error("CLOUD_JOURNAL_CUSTODY_HOLD");
+  const [workspace,root,temp]=await Promise.all([realpath(custody.workspaceRoot),realpath(custody.privateRoot),realpath(tmpdir())]);
+  const within=(outer,inner)=>{const r=relative(outer,inner);return r!==""&&!isAbsolute(r)&&r!==".."&&!r.startsWith(".."+sep);};
+  if(workspace!==custody.workspaceRoot||root!==custody.privateRoot||root!==temp||!within(workspace,root)||!within(root,directory))
+    throw Error("CLOUD_JOURNAL_CUSTODY_HOLD");
+  const [w,r,d]=await Promise.all([lstat(workspace),lstat(root),lstat(directory)]),uid=process.getuid();
+  if(![w,r,d].every(x=>x.isDirectory()&&!x.isSymbolicLink()&&x.uid===uid&&x.dev===w.dev)||
+     (r.mode&0o077)!==0||(d.mode&0o077)!==0)throw Error("CLOUD_JOURNAL_CUSTODY_HOLD");
+  await syncDirectory(root);await syncDirectory(directory);
+}
+export async function openNormalFreeJournal({mode,directory,binding,expectedBindingSha256,clock=Date.now,cloudCustody}={}){
   if(mode!==MODE&&mode!==LIVE_MODE&&mode!==SIGNED_LIVE_MODE)throw Error("NORMAL_JOURNAL_OFF");
   const controlMode=mode===SIGNED_LIVE_MODE?"LIVE_SIGNED_VERIFIED":mode===LIVE_MODE?"LIVE_VERIFIED":"OFFLINE_VERIFIED";
   const b=snapshot(binding), pin=normalJournalBindingSha256(b);
   if(!hash(expectedBindingSha256)||pin!==expectedBindingSha256||!active(b,clock()))
     throw Error("NORMAL_JOURNAL_BINDING_HOLD");
-  const root=await privateScratch(directory),path=join(root,b.attempt_id+".jsonl");
+  const root=await privateScratch(directory);
+  if(mode===SIGNED_LIVE_MODE&&process.platform!=="win32")await assertCloudCustody(root,cloudCustody);
+  const path=join(root,b.attempt_id+".jsonl");
   const handle=await open(path,"wx",0o600).catch(()=>{throw Error("NORMAL_JOURNAL_EXISTING_HOLD");});
   let state="CREATING";
   async function append(phase,extra={}){
@@ -108,13 +132,14 @@ export async function openNormalFreeJournal({mode,directory,binding,expectedBind
     // Only closed, coarse observation classes. Never persist body, URL, header,
     // exception message, credential or provider content as an error detail.
     let safe={};
-    if(mode===SIGNED_LIVE_MODE&&(exact(observation,["transport_class","http_status"])||exact(observation,["transport_class","http_status","authenticated_stage"]))){
+    if(mode===SIGNED_LIVE_MODE&&(exact(observation,["transport_class","http_status"])||exact(observation,["transport_class","http_status","authenticated_stage"])||exact(observation,["transport_class","http_status","transport_detail"]))){
       const {transport_class:c,http_status:h}=observation;
       if((["PRE_SEND_HOLD","TRANSPORT_UNCONFIRMED"].includes(c)&&h===null)||
          (c==="HTTP_NON_SUCCESS"&&int(h,100,599)&&h!==200)||
          (c==="HTTP_200_RECEIPT_UNCONFIRMED"&&h===200)){
         safe={transport_class:c,http_status:h};
         if(c==="HTTP_NON_SUCCESS"&&h===503&&NQ54_FAILURE_STAGES.includes(observation.authenticated_stage))safe.authenticated_stage=observation.authenticated_stage;
+        if(c==="TRANSPORT_UNCONFIRMED"&&h===null&&SIGNED_TRANSPORT_DETAILS.includes(observation.transport_detail))safe.transport_detail=observation.transport_detail;
       }
     }
     try{await append("UNCERTAIN",{reason:"REQUEST_OR_RECEIPT_UNCONFIRMED",...safe});}

@@ -13,6 +13,22 @@ import {NORMAL_TRIAL_MODE,TRIAL_ACCOUNT,TRIAL_MODEL,TRIAL_WORKER,normalTrialActi
   signedNormalInternalMessage,verifySignedNormalInternal,TRIAL_FAILURE_STAGES} from "../src/normal-free-trial.js";
 
 const MODE="AUTHORIZED_ND466_NORMAL_TRIAL_V1";
+// No live signed candidate is authorized after the consumed NQ54 attempt.
+const SIGNED_TRIAL_APPROVED=false;
+const SIGNED_TRIAL_MODE=null; // future exact separately reviewed mode only
+// Closed cause classification only. Do not inspect/log exception messages,
+// URLs, host/IP, headers, socket objects, response body or arbitrary codes.
+export function signedTransportDetail(error){
+  const code=error?.cause?.code??error?.code;
+  if(error?.name==="AbortError"||error?.name==="TimeoutError"||code==="ABORT_ERR")return "ABORTED_OR_TIMEOUT";
+  if(["ENOTFOUND","EAI_AGAIN"].includes(code))return "DNS_UNCONFIRMED";
+  if(["UND_ERR_CONNECT_TIMEOUT","ETIMEDOUT"].includes(code))return "CONNECT_TIMEOUT";
+  if(code==="ECONNREFUSED")return "CONNECT_REFUSED";
+  if(["ERR_TLS_CERT_ALTNAME_INVALID","UNABLE_TO_VERIFY_LEAF_SIGNATURE","DEPTH_ZERO_SELF_SIGNED_CERT","CERT_HAS_EXPIRED","ERR_TLS_CERT_SIGNATURE_ALGORITHM_UNSUPPORTED"].includes(code))return "TLS_UNCONFIRMED";
+  if(["UND_ERR_SOCKET","ECONNRESET","EPIPE"].includes(code))return "SOCKET_UNCONFIRMED";
+  if(["UND_ERR_HEADERS_TIMEOUT","UND_ERR_BODY_TIMEOUT"].includes(code))return "RESPONSE_TIMEOUT";
+  return "OTHER_UNCONFIRMED";
+}
 const URL="https://vietlawopen-summary.cthungdiep.workers.dev/summarize";
 const HASH=/^[0-9a-f]{64}$/;
 const ID=/^[0-9a-f]{32}$/;
@@ -173,8 +189,9 @@ export async function dispatchReviewedNormalTrial({mode,directory,binding,expect
 // connector readback; ADMIN independently attests its exact hash and Free plan.
 // Only nonexportable INTERNAL key in private process memory signs the request.
 export async function dispatchReviewedSignedNormalTrial({mode,directory,binding,expectedBindingSha256,approvedPolicySha256,
-  controlRaw,expectedControlSha256,planReceiptRaw,planReceiptSignature,connectorReadbackRaw,internalPrivateKey,fetcher=fetch}={}){
-  if(mode!=="AUTHORIZED_NQ54_SIGNED_NORMAL_TRIAL_V1"||approvedPolicySha256!==TRIAL_POLICY)throw Error("SIGNED_CONTROLLER_OFF");
+  controlRaw,expectedControlSha256,planReceiptRaw,planReceiptSignature,connectorReadbackRaw,internalPrivateKey,fetcher=fetch,cloudCustody}={}){
+  if(mode==="AUTHORIZED_NQ54_SIGNED_NORMAL_TRIAL_V1")throw Error("NQ54_CONTROLLER_RETIRED_NO_RETRY");
+  if(!SIGNED_TRIAL_APPROVED||typeof mode!=="string"||mode!==SIGNED_TRIAL_MODE||approvedPolicySha256!==TRIAL_POLICY)throw Error("SIGNED_CONTROLLER_OFF");
   if(typeof controlRaw!=="string"||sha(controlRaw)!==expectedControlSha256||
     typeof planReceiptRaw!=="string"||typeof planReceiptSignature!=="string"||typeof connectorReadbackRaw!=="string"||
     internalPrivateKey?.type!=="private"||internalPrivateKey.extractable!==false||internalPrivateKey.algorithm?.name!=="ECDSA"||
@@ -199,14 +216,16 @@ export async function dispatchReviewedSignedNormalTrial({mode,directory,binding,
   const timer=setTimeout(()=>ctl.abort(),Math.min(120000,Math.max(1,scope.plan.expires_at_ms-Date.now())));
   let j,observation={transport_class:"PRE_SEND_HOLD",http_status:null};
   try{
-    j=await openNormalFreeJournal({mode:"REVIEWED_SIGNED_NORMAL_FREE_TRIAL_JOURNAL",directory,binding:b,expectedBindingSha256:pin});
+    j=await openNormalFreeJournal({mode:"REVIEWED_SIGNED_NORMAL_FREE_TRIAL_JOURNAL",directory,binding:b,expectedBindingSha256:pin,cloudCustody});
     if(!signedNormalFresh(scope,Date.now()))throw Error("SIGNED_CONTROLLER_PLAN_HOLD");
     await j.markRequestStarted({control:"LIVE_SIGNED_VERIFIED",binding_sha256:pin,worker_version_id:b.worker_version_id,
       worker_deployment_id:b.worker_deployment_id,plan_receipt_sha256:b.plan_receipt_sha256});
     if(ctl.signal.aborted||!signedNormalFresh(scope,Date.now()))throw Error("SIGNED_CONTROLLER_PLAN_HOLD");
     observation={transport_class:"TRANSPORT_UNCONFIRMED",http_status:null};
-    const resp=await fetcher(URL,{method:"POST",redirect:"error",signal:ctl.signal,headers:{"content-type":"application/json"},
-      body:JSON.stringify(request)});
+    let resp;
+    try{resp=await fetcher(URL,{method:"POST",redirect:"error",signal:ctl.signal,headers:{"content-type":"application/json"},
+      body:JSON.stringify(request)});}
+    catch(error){observation.transport_detail=signedTransportDetail(error);throw Error("SIGNED_CONTROLLER_TRANSPORT_HOLD");}
     if(int(resp?.status,100,599)){
       observation={transport_class:resp.status===200?"HTTP_200_RECEIPT_UNCONFIRMED":"HTTP_NON_SUCCESS",http_status:resp.status};
       // Only the exact TLS endpoint, nonredirected authenticated signed response;
