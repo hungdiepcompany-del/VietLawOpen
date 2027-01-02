@@ -20,7 +20,7 @@ impl std::error::Error for ParseError {}
 /// Reject duplicate object member names at every depth rather than accepting
 /// serde_json Value's otherwise last-write-wins representation. serde_json's
 /// default recursion limit remains enabled; input length is bounded below.
-struct StrictValue(Value);
+pub(crate) struct StrictValue(pub(crate) Value);
 impl<'de> serde::Deserialize<'de> for StrictValue {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct StrictVisitor;
