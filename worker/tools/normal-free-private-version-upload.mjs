@@ -48,7 +48,7 @@ async function privateFile(directory,name,cap){
   return await readFile(path);
 }
 async function absent(path){try{await lstat(path);return false;}catch(e){if(e?.code==="ENOENT")return true;throw Error("PRIVATE_PATH");}}
-async function closedFirstWindow(directory){
+export async function closedFirstWindow(directory){
   const raw=(await privateFile(directory,"version-upload-attempt.jsonl",4096)).toString("utf8");
   const records=raw.trimEnd().split("\n").map(JSON.parse);
   if(records.length!==2||records[0].phase!=="UPLOAD_STARTED"||records[1].phase!=="VERSION_UPLOADED_NOT_DEPLOYED"||

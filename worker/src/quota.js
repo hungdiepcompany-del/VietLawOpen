@@ -1,6 +1,6 @@
 import { receiptModeConfigured,loadReceiptBinding,verifyReceiptBinding,receiptActive,exactReceiptQuery,lookupHistoricalReceipt,unknownReceipt } from "./receipt-read.js";
 import { signedModeConfigured, loadOneShot, verifyOneShot, activeAt } from "./one-shot.js";
-import {normalTrialConfigured,normalTrialModeValid,parseNormalTrialRequest,loadNormalTrial} from "./normal-free-trial.js";
+import {normalTrialConfigured,normalTrialModeValid,parseNormalTrialRequest,loadNormalTrial,signedNormalTrial} from "./normal-free-trial.js";
 import {reserveFreeProviderCandidate} from "./free-provider-reservation-candidate.js";
 import {TRIAL_SOURCE,TRIAL_PROMPT,TRIAL_VERSION,TRIAL_MANIFEST} from "./normal-trial-admitted.js";
 // VietLawOpen Workers AI quota. One named SQLite-backed DO for the whole project.
@@ -40,9 +40,9 @@ function validatedProof(o, now) {
     || o.consumed_neurons > 10000) return null;
   return { day: o.day, stamp, consumed: o.consumed_neurons };
 }
-async function jsonBody(request,raw=false) {
+async function jsonBody(request,raw=false,limit=4096) {
   const length = request.headers.get("content-length");
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > 4096)) throw new Error("body");
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > limit)) throw new Error("body");
   const reader = request.body?.getReader();
   if (!reader) throw new Error("body");
   let size = 0;
@@ -52,7 +52,7 @@ async function jsonBody(request,raw=false) {
       const {done,value} = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 4096) { await reader.cancel(); throw new Error("body"); }
+      if (size > limit) { await reader.cancel(); throw new Error("body"); }
       chunks.push(value);
     }
   } finally { reader.releaseLock(); }
@@ -205,7 +205,8 @@ export class Quota {
         if(!exact(o,["reservation_id","outcome"])||o.reservation_id!==TRIAL_PROMPT)return deny(403,"wrong candidate");
         return this.finish(o,Date.now());
       }
-      const req=parseNormalTrialRequest(await jsonBody(request,true));
+      const signed=signedNormalTrial(this.env);
+      const req=parseNormalTrialRequest(await jsonBody(request,true,signed?6144:4096),signed);
       if(!req)return deny(400,"invalid normal trial");
       const scope=await loadNormalTrial(this.env,req,Date.now());
       if(!scope)return deny(403,"invalid plan or candidate");

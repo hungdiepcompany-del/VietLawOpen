@@ -1,5 +1,5 @@
 import { ADMITTED } from "./admitted.js";
-import {normalTrialConfigured,normalTrialModeValid,parseNormalTrialRequest,loadNormalTrial,normalTrialActive} from "./normal-free-trial.js";
+import {normalTrialConfigured,normalTrialModeValid,parseNormalTrialRequest,loadNormalTrial,normalTrialActive,signedNormalTrial,signedNormalFresh,TRIAL_ORIGIN} from "./normal-free-trial.js";
 import {TRIAL_SOURCE,TRIAL_PROMPT,TRIAL_VERSION,TRIAL_ANCHOR,TRIAL_MANIFEST,TRIAL_POLICY} from "./normal-trial-admitted.js";
 import { receiptModeConfigured,loadReceiptBinding,verifyReceiptBinding,receiptActive,exactReceiptQuery,validReceiptStatus,unknownReceipt } from "./receipt-read.js";
 import { signedModeConfigured, loadOneShot, verifyOneShot, activeAt, DEFERRED_STAGES } from "./one-shot.js";
@@ -227,15 +227,18 @@ function checkedResult(result, input) {
 }
 
 // A separately approved normal trial version is isolated from legacy modes.
-// Its mode, signed ADMIN plan, INTERNAL bearer, immutable section and private
-// committed quota receipt must all pass before the existing native AI call.
+// Its exact mode, independent ADMIN plan and INTERNAL authorization, immutable
+// section and private committed quota receipt all precede the native AI call.
 async function handleNormalTrial(request,env) {
   const url=new URL(request.url);
   if(url.search||request.method!=="POST"||url.pathname!=="/summarize")return reply(404,{status:"NotFound"});
   if(!normalTrialModeValid(env)||!configuredSecrets(env))return defer();
-  if(!await authorized(request,env.INTERNAL_BEARER_SECRET))return reply(401,{status:"Unauthorized"});
+  const signed=signedNormalTrial(env);
+  if(signed){
+    if(url.origin!==TRIAL_ORIGIN||request.headers.has("authorization"))return reply(401,{status:"Unauthorized"});
+  }else if(!await authorized(request,env.INTERNAL_BEARER_SECRET))return reply(401,{status:"Unauthorized"});
   if(!env.AI?.run||!env.QUOTA?.get||!env.QUOTA?.idFromName)return defer();
-  const req=parseNormalTrialRequest(await readBody(request,4096));
+  const req=parseNormalTrialRequest(await readBody(request,signed?6144:4096),signed);
   if(!req)return reply(400,{status:"InvalidRequest"});
   const scope=await loadNormalTrial(env,req,Date.now());
   if(!scope)return defer();
@@ -255,7 +258,7 @@ async function handleNormalTrial(request,env) {
      receipt.reservation_committed!==true||receipt.dispatch_authorized!==false)return defer();
   // Private DO commitment is evidence, not authority on its own. All active
   // mode/auth/source/plan gates above and this final lease check are required.
-  if(!normalTrialActive(scope.plan,Date.now())){
+  if(!normalTrialActive(scope.plan,Date.now())||(signed&&!signedNormalFresh(scope,Date.now()))){
     await quotaRequest(stub,"/finish",{reservation_id:receipt.reservation_id,outcome:"uncertain"},env.INTERNAL_BEARER_SECRET);
     return defer();
   }

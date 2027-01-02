@@ -9,7 +9,8 @@ import {privateScratch,syncDirectory} from "./one-shot-caller-journal.mjs";
 import {verifyFreeProviderHardStopReceipt} from "../src/free-provider-hard-stop.js";
 import {TRIAL_SOURCE,TRIAL_VERSION,TRIAL_PROMPT,TRIAL_ANCHOR,TRIAL_POLICY,TRIAL_MANIFEST,
   NORMAL_TRIAL_ADMITTED} from "../src/normal-trial-admitted.js";
-import {NORMAL_TRIAL_MODE,TRIAL_ACCOUNT,TRIAL_MODEL,TRIAL_WORKER,normalTrialActive} from "../src/normal-free-trial.js";
+import {NORMAL_TRIAL_MODE,TRIAL_ACCOUNT,TRIAL_MODEL,TRIAL_WORKER,normalTrialActive,loadSignedNormalAuthority,signedNormalFresh,
+  signedNormalInternalMessage,verifySignedNormalInternal} from "../src/normal-free-trial.js";
 
 const MODE="AUTHORIZED_ND466_NORMAL_TRIAL_V1";
 const URL="https://vietlawopen-summary.cthungdiep.workers.dev/summarize";
@@ -163,4 +164,54 @@ export async function dispatchReviewedNormalTrial({mode,directory,binding,expect
     if(j)try{await j.recordUncertain();}catch{/* exclusive original journal remains hold */}
     throw Error("NORMAL_CONTROLLER_HOLD_NO_RETRY");
   }finally{clearTimeout(timer);ctl.abort();if(j)try{await j.close();}catch{throw Error("NORMAL_CONTROLLER_JOURNAL_CLOSE_HOLD");}}
+}
+
+// Reviewed alternate: no external bearer credential or fabricated API read.
+// The separately authorized INTERNAL operator must supply a fresh actual
+// connector readback; ADMIN independently attests its exact hash and Free plan.
+// Only nonexportable INTERNAL key in private process memory signs the request.
+export async function dispatchReviewedSignedNormalTrial({mode,directory,binding,expectedBindingSha256,approvedPolicySha256,
+  controlRaw,expectedControlSha256,planReceiptRaw,planReceiptSignature,connectorReadbackRaw,internalPrivateKey,fetcher=fetch}={}){
+  if(mode!=="AUTHORIZED_ND466_SIGNED_NORMAL_TRIAL_V1"||approvedPolicySha256!==TRIAL_POLICY)throw Error("SIGNED_CONTROLLER_OFF");
+  if(typeof controlRaw!=="string"||sha(controlRaw)!==expectedControlSha256||
+    typeof planReceiptRaw!=="string"||typeof planReceiptSignature!=="string"||typeof connectorReadbackRaw!=="string"||
+    internalPrivateKey?.type!=="private"||internalPrivateKey.extractable!==false||internalPrivateKey.algorithm?.name!=="ECDSA"||
+    internalPrivateKey.algorithm?.namedCurve!=="P-256"||internalPrivateKey.usages?.length!==1||internalPrivateKey.usages[0]!=="sign"||
+    typeof fetcher!=="function")throw Error("SIGNED_CONTROLLER_CUSTODY_HOLD");
+  const b=Object.freeze({...binding}),pin=normalJournalBindingSha256(b);
+  if(pin!==expectedBindingSha256||b.source_sha256!==TRIAL_SOURCE||b.prompt_sha256!==TRIAL_PROMPT||
+    b.document_version_sha256!==TRIAL_VERSION||b.anchor!==TRIAL_ANCHOR||b.policy_sha256!==TRIAL_POLICY||
+    b.candidate_manifest_sha256!==TRIAL_MANIFEST||b.prompt_token_bound!==888||sha(planReceiptRaw)!==b.plan_receipt_sha256)
+    throw Error("SIGNED_CONTROLLER_BINDING_HOLD");
+  const request={source_sha256:TRIAL_SOURCE,receipt_raw:planReceiptRaw,receipt_signature:planReceiptSignature,
+    connector_readback_raw:connectorReadbackRaw};
+  const scope=await loadSignedNormalAuthority(controlRaw,expectedControlSha256,b.worker_version_id,request,Date.now());
+  if(!scope||!signedNormalFresh(scope,Date.now())||scope.trust.worker_deployment_id!==b.worker_deployment_id||
+    scope.trust.worker_release_sha256!==b.worker_release_sha256||scope.plan.plan_observed_at_ms!==b.plan_observed_at_ms||
+    scope.plan.expires_at_ms!==b.expires_at_ms)throw Error("SIGNED_CONTROLLER_PLAN_HOLD");
+  const sign=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},internalPrivateKey,
+    new TextEncoder().encode(signedNormalInternalMessage(scope,request)));
+  request.internal_signature=Buffer.from(sign).toString("base64url");
+  if(!await verifySignedNormalInternal(scope,request,Date.now()))throw Error("SIGNED_CONTROLLER_ROLE_HOLD");
+  const ctl=new AbortController();
+  const timer=setTimeout(()=>ctl.abort(),Math.min(120000,Math.max(1,scope.plan.expires_at_ms-Date.now())));
+  let j;
+  try{
+    j=await openNormalFreeJournal({mode:"REVIEWED_SIGNED_NORMAL_FREE_TRIAL_JOURNAL",directory,binding:b,expectedBindingSha256:pin});
+    if(!signedNormalFresh(scope,Date.now()))throw Error("SIGNED_CONTROLLER_PLAN_HOLD");
+    await j.markRequestStarted({control:"LIVE_SIGNED_VERIFIED",binding_sha256:pin,worker_version_id:b.worker_version_id,
+      worker_deployment_id:b.worker_deployment_id,plan_receipt_sha256:b.plan_receipt_sha256});
+    if(ctl.signal.aborted||!signedNormalFresh(scope,Date.now()))throw Error("SIGNED_CONTROLLER_PLAN_HOLD");
+    const resp=await fetcher(URL,{method:"POST",redirect:"error",signal:ctl.signal,headers:{"content-type":"application/json"},
+      body:JSON.stringify(request)});
+    const v=await boundedJson(resp,URL,8192,true);
+    if(ctl.signal.aborted||!normalTrialActive(scope.plan,Date.now()))throw Error("SIGNED_CONTROLLER_RECEIPT_HOLD");
+    const valid=validatedDraft(v,b,pin);await persistDraft(directory,b,valid.body);
+    const terminal=await j.recordValidatedReceipt(valid.metadata);
+    if(terminal.phase!=="RECEIPT_VALIDATED")throw Error("SIGNED_CONTROLLER_RECEIPT_HOLD");
+    return Object.freeze({...terminal,...valid.metadata});
+  }catch{
+    if(j)try{await j.recordUncertain();}catch{/* original exclusive journal remains hold */}
+    throw Error("SIGNED_CONTROLLER_HOLD_NO_RETRY");
+  }finally{clearTimeout(timer);ctl.abort();if(j)try{await j.close();}catch{throw Error("SIGNED_CONTROLLER_JOURNAL_CLOSE_HOLD");}}
 }

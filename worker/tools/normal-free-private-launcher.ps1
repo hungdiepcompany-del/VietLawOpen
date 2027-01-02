@@ -5,9 +5,11 @@ param(
   [Parameter(Mandatory=$true,ParameterSetName='Trial')][switch]$AuthorizedTrial,
   [Parameter(Mandatory=$true,ParameterSetName='Upload')][switch]$AuthorizedVersionOnly,
   [Parameter(Mandatory=$true,ParameterSetName='SingleSession')][switch]$AuthorizedSingleSession,
-  [Parameter(Mandatory=$true,ParameterSetName='Trial')][Parameter(Mandatory=$true,ParameterSetName='Upload')][Parameter(Mandatory=$true,ParameterSetName='SingleSession')][ValidatePattern('^[0-9a-f]{40}$')][string]$ExpectedCommit,
+  [Parameter(Mandatory=$true,ParameterSetName='SignedSession')][switch]$AuthorizedSignedSession,
+  [Parameter(Mandatory=$true,ParameterSetName='Trial')][Parameter(Mandatory=$true,ParameterSetName='Upload')][Parameter(Mandatory=$true,ParameterSetName='SingleSession')][Parameter(Mandatory=$true,ParameterSetName='SignedSession')][ValidatePattern('^[0-9a-f]{40}$')][string]$ExpectedCommit,
   [Parameter(Mandatory=$true,ParameterSetName='Trial')][ValidatePattern('^[0-9a-f]{64}$')][string]$ExpectedBindingSha256,
-  [Parameter(Mandatory=$true,ParameterSetName='Upload')][Parameter(Mandatory=$true,ParameterSetName='SingleSession')][ValidatePattern('^[0-9a-f]{64}$')][string]$ExpectedControlSha256
+  [Parameter(Mandatory=$true,ParameterSetName='Upload')][Parameter(Mandatory=$true,ParameterSetName='SingleSession')][ValidatePattern('^[0-9a-f]{64}$')][string]$ExpectedControlSha256,
+  [Parameter(Mandatory=$true,ParameterSetName='SignedSession')][ValidatePattern('^[0-9a-f]{64}$')][string]$ExpectedAuthoritySha256
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
@@ -48,7 +50,7 @@ if($PrepareOnly){
   Write-Output 'NORMAL_PRIVATE_DIRECTORY_READY'
   exit 0
 }
-if(-not $AuthorizedTrial -and -not $AuthorizedVersionOnly -and -not $AuthorizedSingleSession){throw 'NORMAL_PRIVATE_LAUNCHER_OFF'}
+if(-not $AuthorizedTrial -and -not $AuthorizedVersionOnly -and -not $AuthorizedSingleSession -and -not $AuthorizedSignedSession){throw 'NORMAL_PRIVATE_LAUNCHER_OFF'}
 Assert-PrivateDirectory
 $repo=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 Push-Location $repo
@@ -58,7 +60,7 @@ try{
   $dirty=@(& git status --porcelain)
   if($LASTEXITCODE -ne 0 -or $dirty.Count -ne 0){throw 'CONTROLLER_RELEASE_HOLD'}
 }finally{Pop-Location}
-$packetName=if($AuthorizedSingleSession){'reviewed-upload-session2-packet.json'}elseif($AuthorizedVersionOnly){'reviewed-upload-packet.json'}else{'reviewed-controller-packet.json'}
+$packetName=if($AuthorizedSignedSession){'reviewed-signed-session-authority.json'}elseif($AuthorizedSingleSession){'reviewed-upload-session2-packet.json'}elseif($AuthorizedVersionOnly){'reviewed-upload-packet.json'}else{'reviewed-controller-packet.json'}
 $packet=Join-Path $directory $packetName
 $packetItem=Get-Item -LiteralPath $packet -Force
 if($packetItem.PSIsContainer -or ($packetItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $packetItem.Length -gt 16384){throw 'CONTROLLER_PACKET_HOLD'}
@@ -68,10 +70,16 @@ foreach($rule in $packetAcl.GetAccessRules($true,$true,[Security.Principal.Secur
   if($rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow -or $rule.IdentityReference.Value -notin @($owner.Value,$system.Value)){throw 'CONTROLLER_PACKET_ACL_HOLD'}
 }
 $node='C:\nvm\v24.14.1\node.exe'
-$entryName=if($AuthorizedSingleSession){'normal-free-private-single-session.mjs'}elseif($AuthorizedVersionOnly){'normal-free-private-version-upload.mjs'}else{'normal-free-private-launcher.mjs'}
-$entryMode=if($AuthorizedSingleSession){'AUTHORIZED_ND466_SINGLE_SESSION_V1'}elseif($AuthorizedVersionOnly){'AUTHORIZED_ND466_VERSION_ONLY_V1'}else{'AUTHORIZED_ND466_NORMAL_TRIAL_V1'}
+$entryName=if($AuthorizedSignedSession){'normal-free-private-signed-session.mjs'}elseif($AuthorizedSingleSession){'normal-free-private-single-session.mjs'}elseif($AuthorizedVersionOnly){'normal-free-private-version-upload.mjs'}else{'normal-free-private-launcher.mjs'}
+$entryMode=if($AuthorizedSignedSession){'AUTHORIZED_ND466_SIGNED_INTERNAL_SESSION_V1'}elseif($AuthorizedSingleSession){'AUTHORIZED_ND466_SINGLE_SESSION_V1'}elseif($AuthorizedVersionOnly){'AUTHORIZED_ND466_VERSION_ONLY_V1'}else{'AUTHORIZED_ND466_NORMAL_TRIAL_V1'}
 $entry=Join-Path $PSScriptRoot $entryName
 if(-not (Test-Path -LiteralPath $node -PathType Leaf)){throw 'CONTROLLER_RUNTIME_HOLD'}
+if($AuthorizedSignedSession){
+  # No token or bearer input: only reviewed public authority path/hash travel
+  # as arguments. INTERNAL signing key is generated nonexportable in Node.
+  & $node $entry $entryMode $directory $ExpectedAuthoritySha256
+  exit $LASTEXITCODE
+}
 # No plaintext shell arguments, environment variables, outputs or persistent
 # token file. Use private local terminal, not remote tool inputs or transcript.
 $tokenPrompt=if($AuthorizedVersionOnly -or $AuthorizedSingleSession){'CT Worker-only Editor short-lived API token (hidden)'}else{'CT Worker-only Content Read-Only API token (hidden)'}

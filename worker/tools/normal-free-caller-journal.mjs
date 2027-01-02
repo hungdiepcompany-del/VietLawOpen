@@ -8,6 +8,7 @@ import { privateScratch, syncDirectory } from "./one-shot-caller-journal.mjs";
 
 const MODE = "OFFLINE_NORMAL_FREE_JOURNAL";
 const LIVE_MODE = "REVIEWED_NORMAL_FREE_TRIAL_JOURNAL";
+const SIGNED_LIVE_MODE = "REVIEWED_SIGNED_NORMAL_FREE_TRIAL_JOURNAL";
 const POLICY = "FreeProviderHardStopV1";
 const MODEL = "@cf/aisingapore/gemma-sea-lion-v4-27b-it";
 const WORKER = "vietlawopen-summary";
@@ -81,8 +82,8 @@ function checkedMetadata(value,b,pin){
  * This module has no callback that could issue a request, even after READY.
  */
 export async function openNormalFreeJournal({mode,directory,binding,expectedBindingSha256,clock=Date.now}={}){
-  if(mode!==MODE&&mode!==LIVE_MODE)throw Error("NORMAL_JOURNAL_OFF");
-  const controlMode=mode===LIVE_MODE?"LIVE_VERIFIED":"OFFLINE_VERIFIED";
+  if(mode!==MODE&&mode!==LIVE_MODE&&mode!==SIGNED_LIVE_MODE)throw Error("NORMAL_JOURNAL_OFF");
+  const controlMode=mode===SIGNED_LIVE_MODE?"LIVE_SIGNED_VERIFIED":mode===LIVE_MODE?"LIVE_VERIFIED":"OFFLINE_VERIFIED";
   const b=snapshot(binding), pin=normalJournalBindingSha256(b);
   if(!hash(expectedBindingSha256)||pin!==expectedBindingSha256||!active(b,clock()))
     throw Error("NORMAL_JOURNAL_BINDING_HOLD");
