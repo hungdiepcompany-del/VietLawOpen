@@ -5,6 +5,11 @@ param([switch]$Enroll)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $dataset = '45b767b6-eaba-450a-aae6-0077c11a2a84'
+# Exact official nonsecret endpoint public path from publisher issuance.
+# Observed default query is accepted for custody only, not execution authority.
+$publicPath = '/cobra-service-data-product-server/api/dataproduct/portal-clients/retrieve-data/45b767b6-eaba-450a-aae6-0077c11a2a84'
+$baseUri = 'https://data.hanoi.gov.vn' + $publicPath
+$observedQuery = '?page=0&size=20'
 # No time supplied: stop from start of expiry date in Hanoi (UTC+07).
 $termEnd = [DateTimeOffset]::ParseExact('2028-01-02T00:00:00+07:00','yyyy-MM-ddTHH:mm:sszzz',[Globalization.CultureInfo]::InvariantCulture)
 # Deliberately null until reviewed official endpoint, schema/projection, declaration,
@@ -14,7 +19,7 @@ $approved = $null
 
 function Assert-Approval {
   if ($null -eq $approved -or [DateTimeOffset]::UtcNow -ge $termEnd) { throw 'HANOI_APPROVAL_HOLD' }
-  if ($approved.Dataset -cne $dataset -or $approved.NoCost -ne $true -or
+  if ($approved.Dataset -cne $dataset -or $approved.PublicPath -cne $publicPath -or $approved.NoCost -ne $true -or
       $approved.MetadataOnly -ne $true -or $approved.RatePerMinute -le 0 -or
       $approved.DeclarationSha256 -cnotmatch '^[a-f0-9]{64}$' -or
       $approved.SchemaSha256 -cnotmatch '^[a-f0-9]{64}$' -or
@@ -22,10 +27,13 @@ function Assert-Approval {
 }
 function Assert-Endpoint([string]$value) {
   $parsed = $null
+  if ($value -cne $baseUri -and $value -cne ($baseUri + $observedQuery)) { throw 'HANOI_ENDPOINT_HOLD' }
   if (-not [Uri]::TryCreate($value,[UriKind]::Absolute,[ref]$parsed) -or
       $parsed.Scheme -cne 'https' -or $parsed.Host -cne 'data.hanoi.gov.vn' -or
-      -not $parsed.IsDefaultPort -or $parsed.UserInfo -or $parsed.Query -or $parsed.Fragment -or
-      $value -cne $parsed.AbsoluteUri -or $parsed.AbsolutePath -cne $approved.PublicPath -or
+      -not $parsed.IsDefaultPort -or $parsed.UserInfo -or $parsed.Fragment -or
+      ($parsed.Query -cne '' -and $parsed.Query -cne $observedQuery) -or
+      $value -cne $parsed.AbsoluteUri -or $parsed.AbsolutePath -cne $publicPath -or
+      $parsed.AbsolutePath -cne $approved.PublicPath -or
       $parsed.AbsolutePath -cnotmatch '^/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$') {
     throw 'HANOI_ENDPOINT_HOLD'
   }
