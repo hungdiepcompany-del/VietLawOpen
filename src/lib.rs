@@ -39,3 +39,5 @@ pub mod combined_classification;
 pub mod acquired_source;
 
 pub mod moj_search_candidate;
+
+pub mod gazette_rss_candidate;
