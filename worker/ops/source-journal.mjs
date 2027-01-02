@@ -146,6 +146,41 @@ export function createDisabledDiscoveryJournal(storage){
   return Object.freeze({snapshot:()=>core.snapshot(),reserve:b=>core.reserve(b),complete:b=>core.complete(b)});
 }
 
+// Local-only, ephemeral first observation. Never exports JournalCore or a
+// reusable authority; production createDisabledDiscoveryJournal is unchanged.
+export async function openLocalGazetteVolatileJournal(policy, approvalSha, deadline, clock) {
+  const pin="bdd9a434d5eb58e42f79011ccbe7faaae0644b8c418b01accafa212ddb00b145";
+  const now=clock();
+  if(sha(policy)!==pin||!hex(approvalSha)||!stamp(deadline)||deadline<=now||deadline-now>300)throw Error("draft_scope");
+  const p=JSON.parse(policy);
+  const {DatabaseSync}=await import("node:sqlite");
+  const db=new DatabaseSync(":memory:"),plans=[],receipts=[];
+  const storage={sql:{exec(q,...a){const st=db.prepare(q);if(q.startsWith("SELECT")){const rows=st.all(...a);return {toArray:()=>rows};}st.run(...a);return {toArray:()=>[]};}},
+    transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const r=fn();db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}}};
+  const core=new JournalCore(storage,{plans,receipts},clock);
+  try {
+    const snap=core.snapshot();
+    if(snap.status!=="SnapshotOnly")throw Error("snapshot");
+    const j=JSON.parse(snap.json),at=clock();
+    const plan={schema:1,source:"gazette_rss",policy_sha256:pin,planned_at_utc:at,
+      valid_before_utc:Math.min(deadline,(Math.floor(at/DAY)+1)*DAY,(Math.floor(at/3600)+1)*3600,at+60),
+      interval_seconds:3600,daily_cap:1,exact_url:p.exact_url,method:"GET",mode:"rss_metadata",
+      attribution:p.attribution,retain_seconds:3600,max_response_bytes:1048576,max_items:50,
+      approval_sha256:approvalSha,expected_journal_sha256:snap.sha256,expected_journal_revision:j.revision,request_id:""};
+    plan.request_id=requestID(plan);
+    const plan_bytes=JSON.stringify(plan);
+    plans.push(sha(plan_bytes));
+    let reserved=false,finished=false,closed=false;
+    return Object.freeze({
+      takeApprovedPlan(){return {plan_bytes,plan_sha256:sha(plan_bytes),
+        policy:{policy_sha256:pin,content_type:"text/xml",max_duration_ms:10000,conditional_allowed:false},
+        checkpoint:{source:"gazette_rss",cursor_sha256:null}};},
+      reserve(raw){if(closed||reserved||raw!==plan_bytes)return hold("one_shot_stop");const r=core.reserve(raw);reserved=r.status==="ReservedOnly";return r;},
+      commitGeneratedReceipt(raw){if(closed||!reserved||finished)return hold("one_shot_stop");finished=true;receipts.push(sha(raw));return core.complete(raw);},
+      close(){if(!closed){closed=true;plans.length=0;receipts.length=0;db.close();}}
+    });
+  }catch(e){db.close();throw e;}
+}
 // Direct command is a purely synthetic fixture (one isolated in-memory store).
 // No runtime test authority is exported, no external service is contacted.
 async function selfTest(){

@@ -145,6 +145,18 @@ async function runPrivate(controller,transport,parseMetadata,clock){
   return result.outcome==="success"||result.outcome==="not_modified"?
     {status:"PrivateReceiptCommitted",request_id:p.request_id,generation:reserved.generation}:hold(result.reason);
 }
+// Local operator only: the fixed reviewed draft cannot grant production
+// authority. Transport is provided only by the separately gated local driver.
+export async function runLocalGazetteVolatileOnce(controller, transport, parseMetadata, clock) {
+  const approved=await controller.takeApprovedPlan();
+  const p=JSON.parse(approved.plan_bytes);
+  if(p.policy_sha256!=="bdd9a434d5eb58e42f79011ccbe7faaae0644b8c418b01accafa212ddb00b145"||
+     p.source!=="gazette_rss"||p.mode!=="rss_metadata"||
+     p.exact_url!=="https://congbao.chinhphu.vn/cac-van-ban-moi-ban-hanh.rss"||
+     p.daily_cap!==1||p.interval_seconds!==3600||p.retain_seconds!==3600||
+     p.max_response_bytes!==1048576||p.max_items!==50) return hold("local_draft_scope");
+  return runPrivate(Object.freeze({...controller,takeApprovedPlan:()=>approved}),transport,parseMetadata,clock);
+}
 async function selfTest(){
   const {default:assert}=await import("node:assert/strict");
   const now=200000,hash=x=>x.repeat(64);
