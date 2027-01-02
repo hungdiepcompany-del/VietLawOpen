@@ -13,16 +13,21 @@ function screened(raw){
      typeof c.notice_url!=="string"||typeof c.rss_published_raw!=="string")return false;
   const m=c.title.match(titlePrefix);if(!m)return false;
   const tail=c.title.slice(m[0].length).trim();
-  if(tail!==tail.toLowerCase())return false; // proper-name capitalization is held
+  const reviewedFinancePhrase=tail==="về Báo cáo tài chính nhà nước"||tail==="về báo cáo tài chính nhà nước";
+  if(!reviewedFinancePhrase&&tail!==tail.toLowerCase())return false; // no arbitrary proper names
   // Only finite generic regulatory vocabulary; names, appointments, unusual
   // punctuation, arbitrary numbers, unknown abbreviations and mixed text fail.
   const t=norm(tail).replace(/[.,;:()–-]/gu," ").trim();
-  if(!t||!/^[a-z]+(?:\s+[a-z]+)*$/u.test(t)||!t.split(/\s+/u).every(x=>words.has(x)))return false;
+  if(!t||!/^[a-z]+(?:\s+[a-z]+)*$/u.test(t)||(!reviewedFinancePhrase&&!t.split(/\s+/u).every(x=>words.has(x))))return false;
   if(/\b(?:ca nhan|bo nhiem|mien nhiem|ky luat|khen thuong|phong tang)\b/u.test(t))return false;
   const slug=norm(c.title).replace(/[^a-z0-9]+/gu,"-").replace(/^-|-$/gu,"");
   const path=c.notice_url.startsWith(prefix)?c.notice_url.slice(prefix.length):"";
   // Require title-consistent safe slug, optionally publisher's numeric suffix.
-  if(path!==slug&&!(path.startsWith(slug+"-")&&/^\d{1,9}$/u.test(path.slice(slug.length+1))))return false;
+  const numberSlug=norm(m[0]).replace(/[^a-z0-9]+/gu,"-").replace(/^-|-$/gu,"");
+  // Observed Gazette record shape: normalized type+number + independent
+  // Gazette record ID .htm. This ID is NOT the Government registry docid.
+  const officialShape=path.startsWith(numberSlug+"-")&&/^[1-9]\d{0,8}\.htm$/u.test(path.slice(numberSlug.length+1));
+  if(path!==slug&&!(path.startsWith(slug+"-")&&/^\d{1,9}$/u.test(path.slice(slug.length+1)))&&!officialShape)return false;
   if(!/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d{2} \d{2}:\d{2}:\d{2} (?:GMT|[+-]\d{4})$/u.test(c.rss_published_raw))return false;
   return true;
 }
