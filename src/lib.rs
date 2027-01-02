@@ -43,3 +43,4 @@ pub mod moj_search_candidate;
 pub mod gazette_cross_reference;
 pub mod gazette_rss_candidate;
 pub mod gazette_rss_discovery;
+pub mod ocr_evidence;
