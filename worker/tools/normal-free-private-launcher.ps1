@@ -76,7 +76,7 @@ if(-not (Test-Path -LiteralPath $node -PathType Leaf)){throw 'CONTROLLER_RUNTIME
 $tokenPrompt=if($AuthorizedVersionOnly){'CT Worker-only Editor short-lived API token (hidden)'}else{'CT Worker-only Content Read-Only API token (hidden)'}
 $api=Read-Host $tokenPrompt -AsSecureString
 $internal=Read-Host 'New trial-only 43+ character base64url INTERNAL bearer (hidden)' -AsSecureString
-$p1=[IntPtr]::Zero;$p2=[IntPtr]::Zero;$proc=$null;$payload=$null;$a=$null;$b=$null
+$p1=[IntPtr]::Zero;$p2=[IntPtr]::Zero;$proc=$null;$payload=$null;$payloadBytes=$null;$stream=$null;$a=$null;$b=$null
 try{
   if($api.Length -lt 1 -or $internal.Length -lt 43){throw 'CONTROLLER_CUSTODY_HOLD'}
   $p1=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($api)
@@ -90,16 +90,23 @@ try{
   $info.WorkingDirectory=$repo
   $info.UseShellExecute=$false
   $info.RedirectStandardInput=$true
-  $info.StandardInputEncoding=[Text.UTF8Encoding]::new($false)
+  # Windows PowerShell 5.1/.NET Framework has no StandardInputEncoding.
+  # Use raw UTF-8 bytes on the redirected stream, never a shell argument.
   $proc=[Diagnostics.Process]::Start($info)
-  $proc.StandardInput.Write($payload)
-  $proc.StandardInput.Close()
+  $payloadBytes=[Text.UTF8Encoding]::new($false).GetBytes($payload)
+  $stream=$proc.StandardInput.BaseStream
+  $stream.Write($payloadBytes,0,$payloadBytes.Length)
+  $stream.Flush()
+  $stream.Close();$stream=$null
+  [Array]::Clear($payloadBytes,0,$payloadBytes.Length);$payloadBytes=$null
   $a=$null;$b=$null;$payload=$null
   [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p1);$p1=[IntPtr]::Zero
   [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p2);$p2=[IntPtr]::Zero
   $proc.WaitForExit()
   if($proc.ExitCode -ne 0){throw 'NORMAL_PRIVATE_LAUNCHER_HOLD_NO_RETRY'}
 }finally{
+  if($null -ne $stream){$stream.Dispose()}
+  if($null -ne $payloadBytes){[Array]::Clear($payloadBytes,0,$payloadBytes.Length)}
   if($p1 -ne [IntPtr]::Zero){[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p1)}
   if($p2 -ne [IntPtr]::Zero){[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p2)}
   $a=$null;$b=$null;$payload=$null
