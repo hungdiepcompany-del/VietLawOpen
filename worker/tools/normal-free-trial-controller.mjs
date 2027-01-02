@@ -7,10 +7,10 @@ import {createHash} from "node:crypto";
 import {openNormalFreeJournal,normalJournalBindingSha256} from "./normal-free-caller-journal.mjs";
 import {privateScratch,syncDirectory} from "./one-shot-caller-journal.mjs";
 import {verifyFreeProviderHardStopReceipt} from "../src/free-provider-hard-stop.js";
-import {TRIAL_SOURCE,TRIAL_VERSION,TRIAL_PROMPT,TRIAL_ANCHOR,TRIAL_POLICY,TRIAL_MANIFEST,
+import {TRIAL_SOURCE,TRIAL_VERSION,TRIAL_PROMPT,TRIAL_ANCHOR,TRIAL_POLICY,TRIAL_MANIFEST,TRIAL_PROMPT_BOUND,
   NORMAL_TRIAL_ADMITTED} from "../src/normal-trial-admitted.js";
 import {NORMAL_TRIAL_MODE,TRIAL_ACCOUNT,TRIAL_MODEL,TRIAL_WORKER,normalTrialActive,loadSignedNormalAuthority,signedNormalFresh,
-  signedNormalInternalMessage,verifySignedNormalInternal} from "../src/normal-free-trial.js";
+  signedNormalInternalMessage,verifySignedNormalInternal,TRIAL_FAILURE_STAGES} from "../src/normal-free-trial.js";
 
 const MODE="AUTHORIZED_ND466_NORMAL_TRIAL_V1";
 const URL="https://vietlawopen-summary.cthungdiep.workers.dev/summarize";
@@ -113,6 +113,8 @@ async function persistDraft(directory,b,body){
 }
 export async function dispatchReviewedNormalTrial({mode,directory,binding,expectedBindingSha256,approvedPolicySha256,
   accountId,scopedApiToken,internalSecret,controlRaw,planReceiptRaw,planReceiptSignature,fetcher=fetch}={}){
+  // Old ND466 bearer path is retired; no new bearer-based dispatch possible.
+  if(mode===MODE)throw Error("ND466_CONTROLLER_RETIRED_NO_RETRY");
   if(mode!==MODE||approvedPolicySha256!==TRIAL_POLICY)throw Error("NORMAL_CONTROLLER_OFF");
   if(!ID.test(accountId??"")||sha("cf-account:"+accountId)!==TRIAL_ACCOUNT||
     typeof scopedApiToken!=="string"||!scopedApiToken||typeof internalSecret!=="string"||!SECRET.test(internalSecret)||
@@ -172,7 +174,7 @@ export async function dispatchReviewedNormalTrial({mode,directory,binding,expect
 // Only nonexportable INTERNAL key in private process memory signs the request.
 export async function dispatchReviewedSignedNormalTrial({mode,directory,binding,expectedBindingSha256,approvedPolicySha256,
   controlRaw,expectedControlSha256,planReceiptRaw,planReceiptSignature,connectorReadbackRaw,internalPrivateKey,fetcher=fetch}={}){
-  if(mode!=="AUTHORIZED_ND466_SIGNED_NORMAL_TRIAL_V1"||approvedPolicySha256!==TRIAL_POLICY)throw Error("SIGNED_CONTROLLER_OFF");
+  if(mode!=="AUTHORIZED_NQ54_SIGNED_NORMAL_TRIAL_V1"||approvedPolicySha256!==TRIAL_POLICY)throw Error("SIGNED_CONTROLLER_OFF");
   if(typeof controlRaw!=="string"||sha(controlRaw)!==expectedControlSha256||
     typeof planReceiptRaw!=="string"||typeof planReceiptSignature!=="string"||typeof connectorReadbackRaw!=="string"||
     internalPrivateKey?.type!=="private"||internalPrivateKey.extractable!==false||internalPrivateKey.algorithm?.name!=="ECDSA"||
@@ -181,7 +183,7 @@ export async function dispatchReviewedSignedNormalTrial({mode,directory,binding,
   const b=Object.freeze({...binding}),pin=normalJournalBindingSha256(b);
   if(pin!==expectedBindingSha256||b.source_sha256!==TRIAL_SOURCE||b.prompt_sha256!==TRIAL_PROMPT||
     b.document_version_sha256!==TRIAL_VERSION||b.anchor!==TRIAL_ANCHOR||b.policy_sha256!==TRIAL_POLICY||
-    b.candidate_manifest_sha256!==TRIAL_MANIFEST||b.prompt_token_bound!==888||sha(planReceiptRaw)!==b.plan_receipt_sha256)
+    b.candidate_manifest_sha256!==TRIAL_MANIFEST||b.prompt_token_bound!==TRIAL_PROMPT_BOUND||sha(planReceiptRaw)!==b.plan_receipt_sha256)
     throw Error("SIGNED_CONTROLLER_BINDING_HOLD");
   const request={source_sha256:TRIAL_SOURCE,receipt_raw:planReceiptRaw,receipt_signature:planReceiptSignature,
     connector_readback_raw:connectorReadbackRaw};
@@ -205,7 +207,13 @@ export async function dispatchReviewedSignedNormalTrial({mode,directory,binding,
     observation={transport_class:"TRANSPORT_UNCONFIRMED",http_status:null};
     const resp=await fetcher(URL,{method:"POST",redirect:"error",signal:ctl.signal,headers:{"content-type":"application/json"},
       body:JSON.stringify(request)});
-    if(int(resp?.status,100,599))observation={transport_class:resp.status===200?"HTTP_200_RECEIPT_UNCONFIRMED":"HTTP_NON_SUCCESS",http_status:resp.status};
+    if(int(resp?.status,100,599)){
+      observation={transport_class:resp.status===200?"HTTP_200_RECEIPT_UNCONFIRMED":"HTTP_NON_SUCCESS",http_status:resp.status};
+      // Only the exact TLS endpoint, nonredirected authenticated signed response;
+      // closed observed stage, never read/log a failure body or arbitrary header.
+      const stage=resp.status===503&&resp.url===URL&&resp.redirected===false?resp.headers?.get("x-vietlaw-trial-stage"):null;
+      if(TRIAL_FAILURE_STAGES.includes(stage))observation.authenticated_stage=stage;
+    }
     const v=await boundedJson(resp,URL,8192,true);
     if(ctl.signal.aborted||!normalTrialActive(scope.plan,Date.now()))throw Error("SIGNED_CONTROLLER_RECEIPT_HOLD");
     const valid=validatedDraft(v,b,pin);await persistDraft(directory,b,valid.body);

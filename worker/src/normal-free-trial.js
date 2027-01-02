@@ -1,4 +1,4 @@
-// Exact owner-approved normal Free internal trial. Explicit version control
+// Exact owner-approved NQ54 signed Free internal trial. Explicit version control
 // absent means OFF; ordinary numeric and consumed NQ110 remain separate.
 // The alternate signed mode is application-level P-256 authorization, not a
 // Cloudflare-issued identity. Existing bearer secrets remain private DO-only.
@@ -7,7 +7,8 @@ import {TRIAL_POLICY,TRIAL_MANIFEST,TRIAL_SOURCE,TRIAL_VERSION,TRIAL_PROMPT,TRIA
   NORMAL_TRIAL_ADMITTED} from "./normal-trial-admitted.js";
 
 export const NORMAL_TRIAL_MODE="ND466_NORMAL_FREE_TRIAL_V1";
-export const SIGNED_NORMAL_TRIAL_MODE="ND466_NORMAL_FREE_SIGNED_TRIAL_V1";
+export const SIGNED_NORMAL_TRIAL_MODE="NQ54_NORMAL_FREE_SIGNED_TRIAL_V1";
+export const TRIAL_FAILURE_STAGES=Object.freeze(["SOURCE_PIN_HOLD","RESERVATION_UNCONFIRMED","PRE_AI_LEASE_HOLD","PROVIDER_AUTH_HOLD","PROVIDER_QUOTA_HOLD","PROVIDER_RESULT_UNCONFIRMED","FINISH_UNCONFIRMED"]);
 export const TRIAL_ACCOUNT="7caae03142e7e3263725909a4556235d484d3ef4006486aa462274dfd82b79d9";
 export const TRIAL_MODEL="@cf/aisingapore/gemma-sea-lion-v4-27b-it";
 export const TRIAL_WORKER="vietlawopen-summary";
@@ -44,7 +45,8 @@ async function validJwk(jwk,pin){
 export function normalTrialConfigured(env){return env.NORMAL_FREE_TRIAL_MODE!==undefined;}
 export function signedNormalTrial(env){return env.NORMAL_FREE_TRIAL_MODE===SIGNED_NORMAL_TRIAL_MODE;}
 export function normalTrialModeValid(env){
-  return (env.NORMAL_FREE_TRIAL_MODE===NORMAL_TRIAL_MODE||signedNormalTrial(env)) &&
+  // Historical ND466 bearer and signed modes are irrevocably OFF in this release.
+  return signedNormalTrial(env) &&
     env.ENABLE_INFERENCE==="false" && env.ACCOUNT_PLAN_VERIFIED==="UNVERIFIED" &&
     env.ONE_SHOT_MODE===undefined && env.RECEIPT_MODE===undefined &&
     env.ACCOUNT_FREE_PROOF_JSON===undefined &&
@@ -143,7 +145,7 @@ export async function loadSignedNormalAuthority(raw,pin,servingVersion,request,n
 // Canonical immutable dispatch authorization; neither role alone may invoke.
 export function signedNormalInternalMessage(scope,request){
   const c=scope.control,p=scope.plan,t=scope.trust;
-  return JSON.stringify(["VietLawOpen/NormalFreeSignedTrialV1/INTERNAL","POST",TRIAL_ORIGIN,"/summarize",
+  return JSON.stringify(["VietLawOpen/NQ54NormalFreeSignedTrialV1/INTERNAL","POST",TRIAL_ORIGIN,"/summarize",
     c.account_sha256,c.worker,c.model,t.worker_deployment_id,t.worker_version_id,c.worker_release_sha256,
     scope.control_sha256,c.policy_sha256,c.candidate_manifest_sha256,c.source_sha256,c.prompt_sha256,c.document_version_sha256,
     TRIAL_ANCHOR,TRIAL_PROMPT,c.internal_public_jwk_sha256,c.admin_public_jwk_sha256,
@@ -165,16 +167,7 @@ export async function loadNormalTrial(env,request,now){
     if(!normalTrialModeValid(env)||!time(now)||!request||request.source_sha256!==TRIAL_SOURCE||
        !uuid(env.CF_VERSION_METADATA?.id))return null;
     const raw=env.NORMAL_FREE_TRIAL_CONTROL_JSON,pin=env.NORMAL_FREE_TRIAL_CONTROL_SHA256;
-    if(signedNormalTrial(env)){
-      const scope=await loadSignedNormalAuthority(raw,pin,env.CF_VERSION_METADATA.id,request,now);
-      return scope&&await verifySignedNormalInternal(scope,request,Date.now())?scope:null;
-    }
-    const c=await control(raw,pin,false);if(!c)return null;
-    const observed=JSON.parse(request.receipt_raw);
-    if(!uuid(observed.worker_deployment_id)||observed.worker_version_id!==env.CF_VERSION_METADATA.id)return null;
-    const trust=makeTrust(c,env.CF_VERSION_METADATA.id,observed.worker_deployment_id,observed.plan_evidence_sha256);
-    const plan=await verifyFreeProviderHardStopReceipt(request.receipt_raw,request.receipt_signature,trust,now);
-    if(!plan||!normalTrialActive(plan,Date.now()))return null;
-    return Object.freeze({control:c,trust,plan,admitted:NORMAL_TRIAL_ADMITTED});
+    const scope=await loadSignedNormalAuthority(raw,pin,env.CF_VERSION_METADATA.id,request,now);
+    return scope&&await verifySignedNormalInternal(scope,request,Date.now())?scope:null;
   }catch{return null;}
 }

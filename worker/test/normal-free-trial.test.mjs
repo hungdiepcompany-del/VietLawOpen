@@ -8,7 +8,7 @@ import {signedFreePlanMessage} from "../src/free-provider-hard-stop.js";
 import {NORMAL_TRIAL_MODE,TRIAL_ACCOUNT,TRIAL_WORKER} from "../src/normal-free-trial.js";
 import {NORMAL_TRIAL_ADMITTED,TRIAL_SOURCE,TRIAL_PROMPT,TRIAL_VERSION,TRIAL_ANCHOR,TRIAL_POLICY,TRIAL_MANIFEST} from "../src/normal-trial-admitted.js";
 
-test("reviewed ND466 normal mode remains off by default, then synthetic exact ADMIN+INTERNAL+DO path commits once",async()=>{
+test("historical ND466 bearer mode remains retired even with exact current candidate receipt",async()=>{
   const db=new DatabaseSync(":memory:");
   const sql={exec(q,...args){const st=db.prepare(q), rows=/^\s*SELECT/i.test(q)?st.all(...args):(st.run(...args),[]);return{toArray:()=>rows};}};
   const storage={sql,transactionSync(f){db.exec("BEGIN");try{const v=f();db.exec("COMMIT");return v;}catch(e){db.exec("ROLLBACK");throw e;}}};
@@ -54,19 +54,15 @@ test("reviewed ND466 normal mode remains off by default, then synthetic exact AD
     method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+auth},body:value}),env);
   assert.equal((await call()).status,503);assert.equal(calls,0);
   env.NORMAL_FREE_TRIAL_MODE=NORMAL_TRIAL_MODE;
-  assert.equal((await call(body,env.ADMIN_BEARER_SECRET)).status,401);
+  assert.equal((await call(body,env.ADMIN_BEARER_SECRET)).status,503);
   env.CF_VERSION_METADATA.id="33333333-3333-3333-3333-333333333333";
   assert.equal((await call()).status,503);env.CF_VERSION_METADATA.id=serving;
   assert.equal(calls,0);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM reservation").get().n,0);
-  const response=await call();assert.equal(response.status,200);
-  const v=await response.json();
-  assert.equal(v.status,"DraftUnverified");assert.equal(v.document_version_sha256,TRIAL_VERSION);
-  assert.equal(v.anchor,TRIAL_ANCHOR);assert.equal(v.plan_receipt_sha256,H(raw));
-  assert.equal(v.worker_version_id,serving);assert.equal(v.reserved_project_neurons,160);
-  assert.equal(calls,1);
-  assert.equal(db.prepare("SELECT outcome FROM reservation WHERE id=?").get(TRIAL_PROMPT).outcome,"success");
-  assert.equal(db.prepare("SELECT reserved FROM day_budget WHERE day=?").get(day).reserved,160);
+  const response=await call();assert.equal(response.status,503);assert.equal(response.headers.get("x-vietlaw-trial-stage"),null);
+  assert.equal(calls,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM reservation").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM day_budget").get().n,0);
   assert.equal(db.prepare("SELECT id FROM one_shot_claim").get().id,"1".repeat(64));
-  assert.equal((await call()).status,503);assert.equal(calls,1);
+  assert.equal((await call()).status,503);assert.equal(calls,0);
   db.close();
 });

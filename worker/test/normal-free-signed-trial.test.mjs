@@ -10,10 +10,10 @@ import {Quota} from "../src/quota.js";
 import {signedFreePlanMessage} from "../src/free-provider-hard-stop.js";
 import {SIGNED_NORMAL_TRIAL_MODE,TRIAL_ACCOUNT,TRIAL_WORKER,TRIAL_ORIGIN,signedNormalBindingManifestSha256,
   loadSignedNormalAuthority,signedNormalInternalMessage} from "../src/normal-free-trial.js";
-import {NORMAL_TRIAL_ADMITTED,TRIAL_SOURCE,TRIAL_PROMPT,TRIAL_VERSION,TRIAL_ANCHOR,TRIAL_POLICY,TRIAL_MANIFEST} from "../src/normal-trial-admitted.js";
+import {NORMAL_TRIAL_ADMITTED,TRIAL_SOURCE,TRIAL_PROMPT,TRIAL_VERSION,TRIAL_ANCHOR,TRIAL_POLICY,TRIAL_MANIFEST,TRIAL_PROMPT_BOUND} from "../src/normal-trial-admitted.js";
 import {dispatchReviewedSignedNormalTrial} from "../tools/normal-free-trial-controller.mjs";
 import {normalJournalBindingSha256} from "../tools/normal-free-caller-journal.mjs";
-test("signed alternate exact independent roles and observed provider pins gate Worker, private DO and sole journaled mock dispatch",async()=>{
+test("NQ54 signed-only roles gate Worker, private DO and sole journaled mock dispatch; old modes retired",async()=>{
   const db=new DatabaseSync(":memory:");
   const sql={exec(q,...args){const st=db.prepare(q),rows=/^\s*SELECT/i.test(q)?st.all(...args):(st.run(...args),[]);return {toArray:()=>rows};}};
   const storage={sql,transactionSync(f){db.exec("BEGIN");try{const v=f();db.exec("COMMIT");return v;}catch(e){db.exec("ROLLBACK");throw e;}}};
@@ -57,7 +57,7 @@ test("signed alternate exact independent roles and observed provider pins gate W
     CF_VERSION_METADATA:{id:version},NORMAL_FREE_TRIAL_CONTROL_JSON:controlRaw,NORMAL_FREE_TRIAL_CONTROL_SHA256:controlPin,
     AI:{async run(model,args){calls++;assert.equal(model,MODEL);assert.equal(H(args.prompt),TRIAL_PROMPT);
       return {object:"chat.completion",choices:[{finish_reason:"stop",message:{role:"assistant",content:JSON.stringify({bullets:[
-        {text:"Synthetic draft",anchor:TRIAL_ANCHOR,exact_supporting_quote:NORMAL_TRIAL_ADMITTED[TRIAL_SOURCE].text}]})}}],usage:{prompt_tokens:215,completion_tokens:50}};}}};
+        {text:"Synthetic draft",anchor:TRIAL_ANCHOR,exact_supporting_quote:NORMAL_TRIAL_ADMITTED[TRIAL_SOURCE].text}]})}}],usage:{prompt_tokens:304,completion_tokens:50}};}}};
   const q=new Quota({storage,blockConcurrencyWhile:f=>f()},env);env.QUOTA={idFromName:()=>1,get:()=>({fetch:async(req)=>{writes++;assert.equal(req.headers.get("authorization"),"Bearer "+env.INTERNAL_BEARER_SECRET);return q.fetch(req);}})};
   sql.exec("INSERT INTO one_shot_claim(id,binding_sha256,claimed_ms) VALUES(?,?,?)","1".repeat(64),"2".repeat(64),now-86400000);
   const call=(body,auth,url=TRIAL_ORIGIN+"/summarize")=>createHandler().fetch(new Request(url,{method:"POST",
@@ -65,15 +65,20 @@ test("signed alternate exact independent roles and observed provider pins gate W
   const b={schema:"NormalFreeCallerJournalV1",policy:"FreeProviderHardStopV1",attempt_id:TRIAL_PROMPT,account_sha256:TRIAL_ACCOUNT,
     worker:TRIAL_WORKER,model:MODEL,worker_release_sha256:release,worker_version_id:version,worker_deployment_id:deployment,
     policy_sha256:TRIAL_POLICY,candidate_manifest_sha256:TRIAL_MANIFEST,document_version_sha256:TRIAL_VERSION,source_sha256:TRIAL_SOURCE,
-    prompt_sha256:TRIAL_PROMPT,anchor:TRIAL_ANCHOR,prompt_token_bound:888,plan_receipt_sha256:H(planReceiptRaw),
+    prompt_sha256:TRIAL_PROMPT,anchor:TRIAL_ANCHOR,prompt_token_bound:TRIAL_PROMPT_BOUND,plan_receipt_sha256:H(planReceiptRaw),
     plan_observed_at_ms:plan.plan_observed_at_ms,expires_at_ms:plan.expires_at_ms};
   const dir=await mkdtemp(join(tmpdir(),"vietlaw-signed-private-mock-"));if(process.platform!=="win32")await chmod(dir,0o700);
   try{
     assert.equal((await call(signed)).status,401); // mode absent, legacy auth rejects
+    for(const oldMode of ["ND466_NORMAL_FREE_TRIAL_V1","ND466_NORMAL_FREE_SIGNED_TRIAL_V1"]){
+      env.NORMAL_FREE_TRIAL_MODE=oldMode;const old=await call(signed);
+      assert.equal(old.status,503);assert.equal(old.headers.get("x-vietlaw-trial-stage"),null);
+    }
+    assert.throws(()=>normalJournalBindingSha256({...b,source_sha256:"b4a7e97755b4b0beb449a2cc34894c686044ba5ec8f6d334aefbf6ffd8eea421"}),/NORMAL_JOURNAL_BINDING_INVALID/);
     env.NORMAL_FREE_TRIAL_MODE=SIGNED_NORMAL_TRIAL_MODE;
     assert.equal((await call(signed,env.INTERNAL_BEARER_SECRET)).status,401);
     assert.equal((await call(signed,undefined,"https://example.invalid/summarize")).status,401);
-    assert.equal((await call(roleSwap)).status,503);
+    const deniedRole=await call(roleSwap);assert.equal(deniedRole.status,503);assert.equal(deniedRole.headers.get("x-vietlaw-trial-stage"),null);
     assert.equal((await call({...signed,connector_readback_raw:JSON.stringify({...readback,traffic_percent:99})})).status,503);
     env.CF_VERSION_METADATA.id="33333333-3333-3333-3333-333333333333";
     assert.equal((await call(signed)).status,503);env.CF_VERSION_METADATA.id=version;
@@ -89,7 +94,7 @@ test("signed alternate exact independent roles and observed provider pins gate W
     const args={directory:dir,binding:b,expectedBindingSha256:normalJournalBindingSha256(b),approvedPolicySha256:TRIAL_POLICY,
       controlRaw,expectedControlSha256:controlPin,planReceiptRaw,planReceiptSignature,connectorReadbackRaw,internalPrivateKey:internal.privateKey,fetcher};
     await assert.rejects(dispatchReviewedSignedNormalTrial(args),/SIGNED_CONTROLLER_OFF/);assert.deepEqual(await readdir(dir),[]);
-    const result=await dispatchReviewedSignedNormalTrial({...args,mode:"AUTHORIZED_ND466_SIGNED_NORMAL_TRIAL_V1"});
+    const result=await dispatchReviewedSignedNormalTrial({...args,mode:"AUTHORIZED_NQ54_SIGNED_NORMAL_TRIAL_V1"});
     assert.equal(result.phase,"RECEIPT_VALIDATED");assert.equal(result.status,"DraftUnverified");assert.equal(posts,1);assert.equal(calls,1);
     assert.equal(db.prepare("SELECT outcome FROM reservation WHERE id=?").get(TRIAL_PROMPT).outcome,"success");
     assert.equal(db.prepare("SELECT reserved FROM day_budget WHERE day=?").get(day).reserved,160);
@@ -97,17 +102,17 @@ test("signed alternate exact independent roles and observed provider pins gate W
     const rows=(await readFile(join(dir,TRIAL_PROMPT+".jsonl"),"utf8")).trim().split("\n").map(JSON.parse);
     assert.deepEqual(rows.map(x=>x.phase),["READY","REQUEST_STARTED","RECEIPT_VALIDATED"]);
     assert.ok(!JSON.stringify(rows).includes(env.INTERNAL_BEARER_SECRET)&&!JSON.stringify(rows).includes(planReceiptSignature));
-    assert.equal((await call(captured)).status,503);assert.equal(calls,1);
-    await assert.rejects(dispatchReviewedSignedNormalTrial({...args,mode:"AUTHORIZED_ND466_SIGNED_NORMAL_TRIAL_V1"}),/SIGNED_CONTROLLER_HOLD_NO_RETRY/);assert.equal(posts,1);
+    const duplicate=await call(captured);assert.equal(duplicate.status,503);assert.equal(duplicate.headers.get("x-vietlaw-trial-stage"),"RESERVATION_UNCONFIRMED");assert.equal(calls,1);
+    await assert.rejects(dispatchReviewedSignedNormalTrial({...args,mode:"AUTHORIZED_NQ54_SIGNED_NORMAL_TRIAL_V1"}),/SIGNED_CONTROLLER_HOLD_NO_RETRY/);assert.equal(posts,1);
     // Synthetic transport-only fixture; separate scratch journal, never calls real endpoint/DO/AI.
     const httpDir=await mkdtemp(join(tmpdir(),"vietlaw-signed-http-mock-"));
     try{if(process.platform!=="win32")await chmod(httpDir,0o700);let failedPosts=0;
-      const denied=async()=>{failedPosts++;return new Response("UNTRUSTED_PROVIDER_BODY",{status:503});};
-      const deniedArgs={...args,directory:httpDir,mode:"AUTHORIZED_ND466_SIGNED_NORMAL_TRIAL_V1",fetcher:denied};
+      const denied=async(url)=>{failedPosts++;const r=new Response("UNTRUSTED_PROVIDER_BODY",{status:503,headers:{"x-vietlaw-trial-stage":"PROVIDER_AUTH_HOLD"}});Object.defineProperty(r,"url",{value:url});return r;};
+      const deniedArgs={...args,directory:httpDir,mode:"AUTHORIZED_NQ54_SIGNED_NORMAL_TRIAL_V1",fetcher:denied};
       await assert.rejects(dispatchReviewedSignedNormalTrial(deniedArgs),/SIGNED_CONTROLLER_HOLD_NO_RETRY/);
       const failedRaw=await readFile(join(httpDir,TRIAL_PROMPT+".jsonl"),"utf8"),failed=failedRaw.trim().split("\n").map(JSON.parse);
       assert.deepEqual(failed.map(x=>x.phase),["READY","REQUEST_STARTED","UNCERTAIN"]);
-      assert.equal(failed[2].transport_class,"HTTP_NON_SUCCESS");assert.equal(failed[2].http_status,503);
+      assert.equal(failed[2].transport_class,"HTTP_NON_SUCCESS");assert.equal(failed[2].http_status,503);assert.equal(failed[2].authenticated_stage,"PROVIDER_AUTH_HOLD");
       assert.ok(!failedRaw.includes("UNTRUSTED_PROVIDER_BODY")&&!failedRaw.includes(planReceiptSignature));
       await assert.rejects(dispatchReviewedSignedNormalTrial(deniedArgs),/SIGNED_CONTROLLER_HOLD_NO_RETRY/);assert.equal(failedPosts,1);
     }finally{await rm(httpDir,{recursive:true,force:true});}

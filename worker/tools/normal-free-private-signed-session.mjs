@@ -3,18 +3,19 @@
 // and used by the connected journaled caller exactly once. Root owns actual
 // native connector readback/deployment/rollback; independent ADMIN signs.
 import {open,lstat,realpath,readFile} from "node:fs/promises";
-import {join} from "node:path";
+import {join,dirname,basename} from "node:path";
 import {pathToFileURL} from "node:url";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {privateScratch,syncDirectory} from "./one-shot-caller-journal.mjs";
-import {closedFirstWindow} from "./normal-free-private-version-upload.mjs";
+// Historical ND466 journal is read-only proof; never reopen or reuse it.
 import {dispatchReviewedSignedNormalTrial} from "./normal-free-trial-controller.mjs";
 import {normalJournalBindingSha256} from "./normal-free-caller-journal.mjs";
 import {TRIAL_ACCOUNT,TRIAL_MODEL,TRIAL_WORKER} from "../src/normal-free-trial.js";
 import {TRIAL_POLICY,TRIAL_MANIFEST,TRIAL_SOURCE,TRIAL_VERSION,TRIAL_PROMPT} from "../src/normal-trial-admitted.js";
-const MODE="AUTHORIZED_ND466_SIGNED_INTERNAL_SESSION_V1";
-const OLD="32f788cd-628a-454c-a713-adf488cca906",ROLLBACK="ab483e3d-2b89-4c73-a3f9-a13746347f7f";
+const MODE="AUTHORIZED_NQ54_SIGNED_INTERNAL_SESSION_V1";
+const OLD="32f788cd-628a-454c-a713-adf488cca906",ROLLBACK="16ea203b-5194-45e5-85da-7928c1e405d7";
+const HELD_ND466="6a5028e7debc5c2757262cfc98ecf83fb9792a1682b9437c03de20c48b0daf84";
 const H=v=>createHash("sha256").update(v).digest("hex");
 const SHA=/^[0-9a-f]{64}$/;
 const exact=(o,k)=>o!==null&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
@@ -39,18 +40,22 @@ function moduleManifest(){
 async function main(){
   if(process.argv.length!==5||process.argv[2]!==MODE||!SHA.test(process.argv[4]??""))throw Error("OFF");
   const directory=await privateScratch(process.argv[3]),expectedAuthoritySha256=process.argv[4];
-  await closedFirstWindow(directory);
-  const aborted=await readPrivate(join(directory,"reviewed-upload-session2-packet.aborted-487183f9.json"));
-  if(H(aborted)!=="896472d567e252e8fa9d4aad21f013babce5898cb226a81fd87aac90a539d9ac")throw Error("PREVIOUS_ABORT");
-  for(const n of ["reviewed-upload-session2-packet.json","version-upload-attempt-window2.jsonl","single-session-window2-ready.json",
-    "single-session-window2-terminal.json","reviewed-signed-controller-packet.json",TRIAL_PROMPT+".jsonl",TRIAL_PROMPT+".private-draft.json"])
+  if(basename(directory)!=="vietlawopen-nq54-controlled-one-shot")throw Error("NQ54_DIRECTORY");
+  const historical=await privateScratch(join(dirname(directory),"vietlawopen-nd466-controlled-one-shot"));
+  const previous=(await readPrivate(join(historical,HELD_ND466+".jsonl"))).toString("utf8").trim().split("\n").map(JSON.parse);
+  const terminal=JSON.parse((await readPrivate(join(historical,"signed-internal-session-terminal.json"))).toString("utf8"));
+  if(previous.length!==3||previous.map(r=>r.phase).join(",")!=="READY,REQUEST_STARTED,UNCERTAIN"||
+     !previous.every(r=>r.attempt_id===HELD_ND466)||terminal.phase!=="HOLD_NO_RETRY"||
+     !await absent(join(historical,HELD_ND466+".private-draft.json")))throw Error("PREVIOUS_ND466_HOLD");
+  for(const n of ["signed-version-upload-attempt.jsonl","signed-internal-session-ready.json","signed-internal-session-terminal.json",
+    "reviewed-signed-controller-packet.json","reviewed-signed-controller-packet.pending.json",TRIAL_PROMPT+".jsonl",TRIAL_PROMPT+".private-draft.json"])
     if(!await absent(join(directory,n)))throw Error("PREVIOUS_ATTEMPT");
   const raw=new TextDecoder("utf-8",{fatal:true}).decode(await readPrivate(join(directory,"reviewed-signed-session-authority.json")));
   const a=JSON.parse(raw),now=Date.now();
   if(JSON.stringify(a)!==raw||H(raw)!==expectedAuthoritySha256||!exact(a,["schema","account_sha256","worker","model",
     "prior_deployment_id","prior_version_id","policy_sha256","candidate_manifest_sha256","document_version_sha256",
     "source_sha256","prompt_sha256","worker_release_sha256","session_deadline_ms"])||
-    a.schema!=="ND466_SIGNED_OWNER_APPROVED_V1"||a.account_sha256!==TRIAL_ACCOUNT||a.worker!==TRIAL_WORKER||a.model!==TRIAL_MODEL||
+    a.schema!=="NQ54_SIGNED_OWNER_APPROVED_V1"||a.account_sha256!==TRIAL_ACCOUNT||a.worker!==TRIAL_WORKER||a.model!==TRIAL_MODEL||
     a.prior_deployment_id!==ROLLBACK||a.prior_version_id!==OLD||a.policy_sha256!==TRIAL_POLICY||
     a.candidate_manifest_sha256!==TRIAL_MANIFEST||a.document_version_sha256!==TRIAL_VERSION||
     a.source_sha256!==TRIAL_SOURCE||a.prompt_sha256!==TRIAL_PROMPT||a.worker_release_sha256!==moduleManifest()||
@@ -80,7 +85,7 @@ async function main(){
         p.approvedPolicySha256!==a.policy_sha256||b.worker_release_sha256!==a.worker_release_sha256||b.worker_version_id===OLD||
         b.worker_deployment_id===ROLLBACK||normalJournalBindingSha256(b)!==p.expectedBindingSha256||
         b.expires_at_ms>a.session_deadline_ms||b.expires_at_ms<=Date.now())throw Error("SESSION_BINDING");
-      const result=await dispatchReviewedSignedNormalTrial({mode:"AUTHORIZED_ND466_SIGNED_NORMAL_TRIAL_V1",directory,
+      const result=await dispatchReviewedSignedNormalTrial({mode:"AUTHORIZED_NQ54_SIGNED_NORMAL_TRIAL_V1",directory,
         binding:b,expectedBindingSha256:p.expectedBindingSha256,approvedPolicySha256:p.approvedPolicySha256,
         controlRaw:p.controlRaw,expectedControlSha256:p.expectedControlSha256,planReceiptRaw:p.planReceiptRaw,
         planReceiptSignature:p.planReceiptSignature,connectorReadbackRaw:p.connectorReadbackRaw,internalPrivateKey:key.privateKey});

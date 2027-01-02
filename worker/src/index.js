@@ -1,5 +1,5 @@
 import { ADMITTED } from "./admitted.js";
-import {normalTrialConfigured,normalTrialModeValid,parseNormalTrialRequest,loadNormalTrial,normalTrialActive,signedNormalTrial,signedNormalFresh,TRIAL_ORIGIN} from "./normal-free-trial.js";
+import {normalTrialConfigured,normalTrialModeValid,parseNormalTrialRequest,loadNormalTrial,normalTrialActive,signedNormalTrial,signedNormalFresh,TRIAL_ORIGIN,TRIAL_FAILURE_STAGES} from "./normal-free-trial.js";
 import {TRIAL_SOURCE,TRIAL_PROMPT,TRIAL_VERSION,TRIAL_ANCHOR,TRIAL_MANIFEST,TRIAL_POLICY} from "./normal-trial-admitted.js";
 import { receiptModeConfigured,loadReceiptBinding,verifyReceiptBinding,receiptActive,exactReceiptQuery,validReceiptStatus,unknownReceipt } from "./receipt-read.js";
 import { signedModeConfigured, loadOneShot, verifyOneShot, activeAt, DEFERRED_STAGES } from "./one-shot.js";
@@ -242,25 +242,30 @@ async function handleNormalTrial(request,env) {
   if(!req)return reply(400,{status:"InvalidRequest"});
   const scope=await loadNormalTrial(env,req,Date.now());
   if(!scope)return defer();
+  // Closed diagnostic stage only after both role signatures and actual scope.
+  const stageHold=stage=>{const r=defer();if(TRIAL_FAILURE_STAGES.includes(stage))r.headers.set("x-vietlaw-trial-stage",stage);return r;};
   const input=await pinnedRequest(scope.admitted,req.source_sha256);
   if(!input||req.source_sha256!==TRIAL_SOURCE||input.promptHash!==TRIAL_PROMPT||
-     input.version!==TRIAL_VERSION||input.anchor!==TRIAL_ANCHOR||!normalTrialActive(scope.plan,Date.now()))return defer();
-  const stub=env.QUOTA.get(env.QUOTA.idFromName("vietlawopen"));
-  const reservation=await quotaRequest(stub,"/reserve-normal-free-trial",req,env.INTERNAL_BEARER_SECRET);
-  if(reservation.status!==200)return defer();
-  const receipt=await reservation.json();
+     input.version!==TRIAL_VERSION||input.anchor!==TRIAL_ANCHOR||!normalTrialActive(scope.plan,Date.now()))return stageHold("SOURCE_PIN_HOLD");
+  let stub,reservation,receipt;
+  try{
+    stub=env.QUOTA.get(env.QUOTA.idFromName("vietlawopen"));
+    reservation=await quotaRequest(stub,"/reserve-normal-free-trial",req,env.INTERNAL_BEARER_SECRET);
+    if(reservation.status!==200)return stageHold("RESERVATION_UNCONFIRMED");
+    receipt=await reservation.json();
+  }catch{return stageHold("RESERVATION_UNCONFIRMED");}
   const required=["status","reservation_id","plan_receipt_sha256","reserved_neurons","meter_state",
     "shared_headroom_verified","reservation_committed","dispatch_authorized"];
   if(!onlyKeys(receipt,required)||Object.keys(receipt).length!==required.length||
      receipt.status!=="ReservationCommittedCandidateOnly"||receipt.reservation_id!==TRIAL_PROMPT||
      receipt.plan_receipt_sha256!==scope.plan.receipt_sha256||receipt.reserved_neurons!==160||
      receipt.meter_state!=="unavailable"||receipt.shared_headroom_verified!==false||
-     receipt.reservation_committed!==true||receipt.dispatch_authorized!==false)return defer();
+     receipt.reservation_committed!==true||receipt.dispatch_authorized!==false)return stageHold("RESERVATION_UNCONFIRMED");
   // Private DO commitment is evidence, not authority on its own. All active
   // mode/auth/source/plan gates above and this final lease check are required.
   if(!normalTrialActive(scope.plan,Date.now())||(signed&&!signedNormalFresh(scope,Date.now()))){
-    await quotaRequest(stub,"/finish",{reservation_id:receipt.reservation_id,outcome:"uncertain"},env.INTERNAL_BEARER_SECRET);
-    return defer();
+    try{await quotaRequest(stub,"/finish",{reservation_id:receipt.reservation_id,outcome:"uncertain"},env.INTERNAL_BEARER_SECRET);}catch{/* committed lifetime hold remains */}
+    return stageHold("PRE_AI_LEASE_HOLD");
   }
   let result,outcome="uncertain";
   try {
@@ -270,8 +275,12 @@ async function handleNormalTrial(request,env) {
   } catch(error) {
     outcome=error?.code===5035||error?.code==="5035"?"authorization":failureType(error);
   }
-  const finish=await quotaRequest(stub,"/finish",{reservation_id:receipt.reservation_id,outcome},env.INTERNAL_BEARER_SECRET);
-  if(!finish.ok||outcome!=="success"||!normalTrialActive(scope.plan,Date.now()))return defer();
+  let finish;
+  try{finish=await quotaRequest(stub,"/finish",{reservation_id:receipt.reservation_id,outcome},env.INTERNAL_BEARER_SECRET);}
+  catch{return stageHold("FINISH_UNCONFIRMED");}
+  if(!finish.ok)return stageHold("FINISH_UNCONFIRMED");
+  if(outcome!=="success"||!normalTrialActive(scope.plan,Date.now()))
+    return stageHold(outcome==="authorization"?"PROVIDER_AUTH_HOLD":outcome==="quota"||outcome==="rate"?"PROVIDER_QUOTA_HOLD":"PROVIDER_RESULT_UNCONFIRMED");
   return reply(200,{
     status:"DraftUnverified",source_sha256:TRIAL_SOURCE,prompt_sha256:TRIAL_PROMPT,
     document_version_sha256:TRIAL_VERSION,anchor:TRIAL_ANCHOR,model:MODEL,

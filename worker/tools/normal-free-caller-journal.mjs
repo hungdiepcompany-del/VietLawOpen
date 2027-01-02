@@ -9,6 +9,7 @@ import { privateScratch, syncDirectory } from "./one-shot-caller-journal.mjs";
 const MODE = "OFFLINE_NORMAL_FREE_JOURNAL";
 const LIVE_MODE = "REVIEWED_NORMAL_FREE_TRIAL_JOURNAL";
 const SIGNED_LIVE_MODE = "REVIEWED_SIGNED_NORMAL_FREE_TRIAL_JOURNAL";
+const NQ54_FAILURE_STAGES=Object.freeze(["SOURCE_PIN_HOLD","RESERVATION_UNCONFIRMED","PRE_AI_LEASE_HOLD","PROVIDER_AUTH_HOLD","PROVIDER_QUOTA_HOLD","PROVIDER_RESULT_UNCONFIRMED","FINISH_UNCONFIRMED"]);
 const POLICY = "FreeProviderHardStopV1";
 const MODEL = "@cf/aisingapore/gemma-sea-lion-v4-27b-it";
 const WORKER = "vietlawopen-summary";
@@ -16,6 +17,10 @@ const ACCOUNT = "7caae03142e7e3263725909a4556235d484d3ef4006486aa462274dfd82b79d
 const OLD_SOURCE = "9be2e0fc53e46cc81c08e50a44674e48cc4c889eb71aefa9182fbcb0ef55af15";
 const OLD_VERSION = "098cda19b333ddf6f0ef0a3de52232f1f8dcc5d54ea559eaf76e573c5ebad884";
 const OLD_PROMPT = "0d2b7c62f6014b0313878af37d2e8fc6ce5bc311f24d94240012b2d8e0383c3c";
+// Historical ND466 request was actually sent and held UNCERTAIN. Deny all its pins.
+const HELD_ND466_SOURCE="b4a7e97755b4b0beb449a2cc34894c686044ba5ec8f6d334aefbf6ffd8eea421";
+const HELD_ND466_VERSION="0b4c47386bef750d6f48f6f0b7d8f594d7f4721466191fab5c6371cbe9fab1e4";
+const HELD_ND466_PROMPT="6a5028e7debc5c2757262cfc98ecf83fb9792a1682b9437c03de20c48b0daf84";
 const HEX = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_TIME = 253402300799999;
@@ -50,6 +55,7 @@ function snapshot(o){
        "source_sha256","prompt_sha256","plan_receipt_sha256"].every(k=>hash(b[k]))||
      !uuid(b.worker_version_id)||!uuid(b.worker_deployment_id)||b.worker_version_id===b.worker_deployment_id||
      b.source_sha256===OLD_SOURCE||b.document_version_sha256===OLD_VERSION||b.prompt_sha256===OLD_PROMPT||
+     b.source_sha256===HELD_ND466_SOURCE||b.document_version_sha256===HELD_ND466_VERSION||b.prompt_sha256===HELD_ND466_PROMPT||
      typeof b.anchor!=="string"||!(/^[A-Za-z0-9_-]{1,128}$/).test(b.anchor)||
      !int(b.prompt_token_bound,1,1500)||!time(b.plan_observed_at_ms)||!time(b.expires_at_ms)||
      b.expires_at_ms<=b.plan_observed_at_ms||b.expires_at_ms-b.plan_observed_at_ms>300000||
@@ -102,11 +108,14 @@ export async function openNormalFreeJournal({mode,directory,binding,expectedBind
     // Only closed, coarse observation classes. Never persist body, URL, header,
     // exception message, credential or provider content as an error detail.
     let safe={};
-    if(mode===SIGNED_LIVE_MODE&&exact(observation,["transport_class","http_status"])){
+    if(mode===SIGNED_LIVE_MODE&&(exact(observation,["transport_class","http_status"])||exact(observation,["transport_class","http_status","authenticated_stage"]))){
       const {transport_class:c,http_status:h}=observation;
       if((["PRE_SEND_HOLD","TRANSPORT_UNCONFIRMED"].includes(c)&&h===null)||
          (c==="HTTP_NON_SUCCESS"&&int(h,100,599)&&h!==200)||
-         (c==="HTTP_200_RECEIPT_UNCONFIRMED"&&h===200))safe={transport_class:c,http_status:h};
+         (c==="HTTP_200_RECEIPT_UNCONFIRMED"&&h===200)){
+        safe={transport_class:c,http_status:h};
+        if(c==="HTTP_NON_SUCCESS"&&h===503&&NQ54_FAILURE_STAGES.includes(observation.authenticated_stage))safe.authenticated_stage=observation.authenticated_stage;
+      }
     }
     try{await append("UNCERTAIN",{reason:"REQUEST_OR_RECEIPT_UNCONFIRMED",...safe});}
     catch{/* existing REQUEST_STARTED marker remains a hold */}
