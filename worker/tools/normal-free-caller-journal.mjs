@@ -1,12 +1,13 @@
 // Source-only normal Free caller journal state machine. No transport, API,
 // credentials, actual receipt authentication, AI invocation or runtime import.
-// OFF by default; this offline candidate is not approved live mode.
+// OFF by default; separately reviewed live markers never authorize transport.
 import { open } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { createHash } from "node:crypto";
 import { privateScratch, syncDirectory } from "./one-shot-caller-journal.mjs";
 
 const MODE = "OFFLINE_NORMAL_FREE_JOURNAL";
+const LIVE_MODE = "REVIEWED_NORMAL_FREE_TRIAL_JOURNAL";
 const POLICY = "FreeProviderHardStopV1";
 const MODEL = "@cf/aisingapore/gemma-sea-lion-v4-27b-it";
 const WORKER = "vietlawopen-summary";
@@ -72,14 +73,16 @@ function checkedMetadata(value,b,pin){
 }
 
 /**
- * This tool only records offline candidate state. The exact binding/pin must
+ * This tool records journal state only; even reviewed live-mode markers do not
+ * authorize transport. The exact binding/pin must
  * come from separate trusted control plane, never a request; same private
  * directory must survive recovery. A future reviewed caller must authenticate
  * transport/result and independently validate the exact quote and receipt.
  * This module has no callback that could issue a request, even after READY.
  */
 export async function openNormalFreeJournal({mode,directory,binding,expectedBindingSha256,clock=Date.now}={}){
-  if(mode!==MODE)throw Error("NORMAL_JOURNAL_OFF");
+  if(mode!==MODE&&mode!==LIVE_MODE)throw Error("NORMAL_JOURNAL_OFF");
+  const controlMode=mode===LIVE_MODE?"LIVE_VERIFIED":"OFFLINE_VERIFIED";
   const b=snapshot(binding), pin=normalJournalBindingSha256(b);
   if(!hash(expectedBindingSha256)||pin!==expectedBindingSha256||!active(b,clock()))
     throw Error("NORMAL_JOURNAL_BINDING_HOLD");
@@ -112,7 +115,7 @@ export async function openNormalFreeJournal({mode,directory,binding,expectedBind
     async markRequestStarted(preflight){
       if(state!=="READY")throw Error("NORMAL_JOURNAL_STATE_HOLD");
       const keys=["control","binding_sha256","worker_version_id","worker_deployment_id","plan_receipt_sha256"];
-      if(!exact(preflight,keys)||preflight.control!=="OFFLINE_VERIFIED"||preflight.binding_sha256!==pin||
+      if(!exact(preflight,keys)||preflight.control!==controlMode||preflight.binding_sha256!==pin||
          !keys.slice(2).every(k=>preflight[k]===b[k])||!active(b,clock())){
         state="HELD";throw Error("NORMAL_JOURNAL_PREFLIGHT_HOLD");
       }
