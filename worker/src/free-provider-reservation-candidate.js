@@ -1,5 +1,5 @@
-// Offline reservation candidate only; NOT imported by Worker/Quota/route.
-// No table creation/migration, provider request, credential store or dispatch.
+// Atomic Free reservation primitive. No provider request, credentials store,
+// schema migration or dispatch authority: caller must independently gate live mode.
 // Context, storage and clock are trusted server-side seams, never caller data.
 // Existing production gate and NQ110 one-shot remain unchanged.
 import { verifyFreeProviderHardStopReceipt } from "./free-provider-hard-stop.js";

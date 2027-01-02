@@ -10,6 +10,7 @@ test("FreeProviderHardStopV1 verifies only scoped ADMIN plan receipt candidate",
   const jwk = { kty: pub.kty, crv: pub.crv, x: pub.x, y: pub.y };
   const pins = {
     worker_deployment_id: "11111111-1111-1111-1111-111111111111",
+    worker_version_id: "22222222-2222-2222-2222-222222222222",
     worker_release_sha256: "a".repeat(64),
     policy_sha256: "b".repeat(64),
     candidate_manifest_sha256: "c".repeat(64),
@@ -59,7 +60,8 @@ test("FreeProviderHardStopV1 verifies only scoped ADMIN plan receipt candidate",
     { meter_state: "verified" }, { consumed_neurons: 0 },
     { plan_observed_at_ms: now - 1001 }, { issued_at_ms: now + 1 },
     { utc_day: "2027-01-01" },
-    { worker_deployment_id: "22222222-2222-2222-2222-222222222222" },
+    { worker_deployment_id: "33333333-3333-3333-3333-333333333333" },
+    { worker_version_id: "44444444-4444-4444-4444-444444444444" },
   ]) {
     const changed = JSON.stringify({ ...receipt, ...change });
     assert.equal(await verify(changed, await sign(changed)), null);

@@ -1,4 +1,6 @@
 import { ADMITTED } from "./admitted.js";
+import {normalTrialConfigured,normalTrialModeValid,parseNormalTrialRequest,loadNormalTrial,normalTrialActive} from "./normal-free-trial.js";
+import {TRIAL_SOURCE,TRIAL_PROMPT,TRIAL_VERSION,TRIAL_ANCHOR,TRIAL_MANIFEST,TRIAL_POLICY} from "./normal-trial-admitted.js";
 import { receiptModeConfigured,loadReceiptBinding,verifyReceiptBinding,receiptActive,exactReceiptQuery,validReceiptStatus,unknownReceipt } from "./receipt-read.js";
 import { signedModeConfigured, loadOneShot, verifyOneShot, activeAt, DEFERRED_STAGES } from "./one-shot.js";
 export { Quota } from "./quota.js";
@@ -224,6 +226,60 @@ function checkedResult(result, input) {
   return { draft, prompt_tokens: usage.prompt_tokens, completion_tokens: usage.completion_tokens };
 }
 
+// A separately approved normal trial version is isolated from legacy modes.
+// Its mode, signed ADMIN plan, INTERNAL bearer, immutable section and private
+// committed quota receipt must all pass before the existing native AI call.
+async function handleNormalTrial(request,env) {
+  const url=new URL(request.url);
+  if(url.search||request.method!=="POST"||url.pathname!=="/summarize")return reply(404,{status:"NotFound"});
+  if(!normalTrialModeValid(env)||!configuredSecrets(env))return defer();
+  if(!await authorized(request,env.INTERNAL_BEARER_SECRET))return reply(401,{status:"Unauthorized"});
+  if(!env.AI?.run||!env.QUOTA?.get||!env.QUOTA?.idFromName)return defer();
+  const req=parseNormalTrialRequest(await readBody(request,4096));
+  if(!req)return reply(400,{status:"InvalidRequest"});
+  const scope=await loadNormalTrial(env,req,Date.now());
+  if(!scope)return defer();
+  const input=await pinnedRequest(scope.admitted,req.source_sha256);
+  if(!input||req.source_sha256!==TRIAL_SOURCE||input.promptHash!==TRIAL_PROMPT||
+     input.version!==TRIAL_VERSION||input.anchor!==TRIAL_ANCHOR||!normalTrialActive(scope.plan,Date.now()))return defer();
+  const stub=env.QUOTA.get(env.QUOTA.idFromName("vietlawopen"));
+  const reservation=await quotaRequest(stub,"/reserve-normal-free-trial",req,env.INTERNAL_BEARER_SECRET);
+  if(reservation.status!==200)return defer();
+  const receipt=await reservation.json();
+  const required=["status","reservation_id","plan_receipt_sha256","reserved_neurons","meter_state",
+    "shared_headroom_verified","reservation_committed","dispatch_authorized"];
+  if(!onlyKeys(receipt,required)||Object.keys(receipt).length!==required.length||
+     receipt.status!=="ReservationCommittedCandidateOnly"||receipt.reservation_id!==TRIAL_PROMPT||
+     receipt.plan_receipt_sha256!==scope.plan.receipt_sha256||receipt.reserved_neurons!==160||
+     receipt.meter_state!=="unavailable"||receipt.shared_headroom_verified!==false||
+     receipt.reservation_committed!==true||receipt.dispatch_authorized!==false)return defer();
+  // Private DO commitment is evidence, not authority on its own. All active
+  // mode/auth/source/plan gates above and this final lease check are required.
+  if(!normalTrialActive(scope.plan,Date.now())){
+    await quotaRequest(stub,"/finish",{reservation_id:receipt.reservation_id,outcome:"uncertain"},env.INTERNAL_BEARER_SECRET);
+    return defer();
+  }
+  let result,outcome="uncertain";
+  try {
+    const raw=await env.AI.run(MODEL,{prompt:input.prompt,raw:true,stream:false,max_tokens:MAX_OUTPUT,temperature:0});
+    if(normalTrialActive(scope.plan,Date.now()))result=checkedResult(raw,input);
+    if(result)outcome="success";
+  } catch(error) {
+    outcome=error?.code===5035||error?.code==="5035"?"authorization":failureType(error);
+  }
+  const finish=await quotaRequest(stub,"/finish",{reservation_id:receipt.reservation_id,outcome},env.INTERNAL_BEARER_SECRET);
+  if(!finish.ok||outcome!=="success"||!normalTrialActive(scope.plan,Date.now()))return defer();
+  return reply(200,{
+    status:"DraftUnverified",source_sha256:TRIAL_SOURCE,prompt_sha256:TRIAL_PROMPT,
+    document_version_sha256:TRIAL_VERSION,anchor:TRIAL_ANCHOR,model:MODEL,
+    provider_receipt_id:receipt.reservation_id,reservation_id:receipt.reservation_id,reserved_project_neurons:160,
+    policy_sha256:TRIAL_POLICY,candidate_manifest_sha256:TRIAL_MANIFEST,
+    worker_release_sha256:scope.trust.worker_release_sha256,worker_version_id:scope.trust.worker_version_id,
+    worker_deployment_id:scope.trust.worker_deployment_id,plan_receipt_sha256:scope.plan.receipt_sha256,
+    draft:result.draft,usage:{prompt_tokens:result.prompt_tokens,completion_tokens:result.completion_tokens},
+  });
+}
+
 // Dependency injection exists only for tests. Untrusted HTTP input cannot
 // choose an admission map or alter prompt, model, limits or account proof.
 export function createHandler(admitted = ADMITTED) {
@@ -234,6 +290,7 @@ export function createHandler(admitted = ADMITTED) {
       :defer();
     try {
       const url = new URL(request.url);
+      if(normalTrialConfigured(env))return await handleNormalTrial(request,env);
       if(receiptModeConfigured(env)){
         // Explicit receipt-only version never reaches dispatch, admin or AI.
         if(url.search||request.method!=="POST"||url.pathname!=="/receipt")return reply(404,{status:"NotFound"});

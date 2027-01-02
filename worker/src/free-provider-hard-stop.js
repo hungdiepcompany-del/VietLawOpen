@@ -1,5 +1,4 @@
-// Proposed alternative ADMIN receipt validation. Intentionally unimported by
-// deployed Worker or quota code. Verification is NOT admission, reservation,
+// Alternative ADMIN receipt validation. Verification alone is NOT admission, reservation,
 // actual provider-meter proof or authorization to spend/dispatch.
 const ACCOUNT = "7caae03142e7e3263725909a4556235d484d3ef4006486aa462274dfd82b79d9";
 const MODEL = "@cf/aisingapore/gemma-sea-lion-v4-27b-it";
@@ -8,7 +7,7 @@ const SCHEMA = "FreeProviderHardStopV1";
 const OLD_SOURCE = "9be2e0fc53e46cc81c08e50a44674e48cc4c889eb71aefa9182fbcb0ef55af15";
 const OLD_VERSION = "098cda19b333ddf6f0ef0a3de52232f1f8dcc5d54ea559eaf76e573c5ebad884";
 const PIN_FIELDS = [
-  "worker_deployment_id", "worker_release_sha256", "policy_sha256",
+  "worker_deployment_id", "worker_version_id", "worker_release_sha256", "policy_sha256",
   "candidate_manifest_sha256", "document_version_sha256", "source_sha256",
   "prompt_sha256", "plan_evidence_sha256",
 ];
@@ -46,7 +45,8 @@ function decode(s, n) {
 }
 function validPins(p) {
   return typeof p.worker_deployment_id === "string" && UUID.test(p.worker_deployment_id) &&
-    PIN_FIELDS.slice(1).every(k => hash(p[k])) &&
+    typeof p.worker_version_id === "string" && UUID.test(p.worker_version_id) && p.worker_version_id !== p.worker_deployment_id &&
+    PIN_FIELDS.slice(2).every(k => hash(p[k])) &&
     // Existing consumed NQ110 is not a new candidate. This denylist is
     // defense-in-depth only, never a replacement for the durable journal.
     p.source_sha256 !== OLD_SOURCE && p.document_version_sha256 !== OLD_VERSION;

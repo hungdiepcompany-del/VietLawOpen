@@ -1,5 +1,8 @@
 import { receiptModeConfigured,loadReceiptBinding,verifyReceiptBinding,receiptActive,exactReceiptQuery,lookupHistoricalReceipt,unknownReceipt } from "./receipt-read.js";
 import { signedModeConfigured, loadOneShot, verifyOneShot, activeAt } from "./one-shot.js";
+import {normalTrialConfigured,normalTrialModeValid,parseNormalTrialRequest,loadNormalTrial} from "./normal-free-trial.js";
+import {reserveFreeProviderCandidate} from "./free-provider-reservation-candidate.js";
+import {TRIAL_SOURCE,TRIAL_PROMPT,TRIAL_VERSION,TRIAL_MANIFEST} from "./normal-trial-admitted.js";
 // VietLawOpen Workers AI quota. One named SQLite-backed DO for the whole project.
 // Account-level attestation is necessarily shared-usage evidence, not an atomic
 // reservation for other Workers; provider-enforced Free plan remains mandatory.
@@ -191,8 +194,41 @@ export class Quota {
       return response(200,{finished:true});
     });
   }
+  async fetchNormalTrial(request,url) {
+    if(!normalTrialModeValid(this.env)||url.origin!=="https://quota.internal"||url.search||
+       request.method!=="POST"||!["/reserve-normal-free-trial","/finish"].includes(url.pathname))
+      return deny(403,"normal trial not authorized");
+    if(!proofTokenMatches(request,this.env.INTERNAL_BEARER_SECRET))return deny(403,"not authorized");
+    try{
+      if(url.pathname==="/finish"){
+        const o=await jsonBody(request);
+        if(!exact(o,["reservation_id","outcome"])||o.reservation_id!==TRIAL_PROMPT)return deny(403,"wrong candidate");
+        return this.finish(o,Date.now());
+      }
+      const req=parseNormalTrialRequest(await jsonBody(request,true));
+      if(!req)return deny(400,"invalid normal trial");
+      const scope=await loadNormalTrial(this.env,req,Date.now());
+      if(!scope)return deny(403,"invalid plan or candidate");
+      const item=scope.admitted[TRIAL_SOURCE];
+      if(!item||item.permission_reviewed!==true||item.scope!=="section-only"||
+         item.document_version_sha256!==TRIAL_VERSION||item.prompt_sha256!==TRIAL_PROMPT)
+        return deny(403,"source not admitted");
+      const trusted={reviewed_mode:"FreeProviderHardStopV1",
+        admission:{status:"AdmittedImmutableSection",permission_reviewed:true,
+          candidate_manifest_sha256:TRIAL_MANIFEST,document_version_sha256:TRIAL_VERSION,
+          source_sha256:TRIAL_SOURCE,prompt_sha256:TRIAL_PROMPT},
+        receipt_trust:scope.trust,internal_secret:this.env.INTERNAL_BEARER_SECRET,admin_secret:this.env.ADMIN_BEARER_SECRET};
+      const receipt=await reserveFreeProviderCandidate({authorization:request.headers.get("authorization"),
+        source_sha256:TRIAL_SOURCE,prompt_sha256:TRIAL_PROMPT,dispatch_id:TRIAL_PROMPT,
+        receipt_raw:req.receipt_raw,receipt_signature:req.receipt_signature},trusted,this.ctx.storage);
+      // This private response certifies the reservation only; it is never a
+      // public dispatch permit or a native usage meter.
+      return receipt.reservation_committed===true?response(200,receipt):deny(503,"normal reservation deferred");
+    }catch{return deny(503,"normal trial storage unavailable");}
+  }
   async fetch(request) {
     const url=new URL(request.url);
+    if(normalTrialConfigured(this.env))return await this.fetchNormalTrial(request,url);
     if(receiptModeConfigured(this.env)){
       if(url.origin!=="https://quota.internal"||url.search||request.method!=="POST"||url.pathname!=="/receipt")return deny(404,"not found");
       if(request.headers.has("authorization"))return deny(403,"not authorized");

@@ -25,7 +25,7 @@ test("offline Free hard-stop reservation requires independent custody and commit
   const {db,storage,q}=fixture();
   const H=c=>c.repeat(64), keys=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
   const pub=await crypto.subtle.exportKey("jwk",keys.publicKey), jwk={kty:pub.kty,crv:pub.crv,x:pub.x,y:pub.y};
-  const pins={worker_deployment_id:"11111111-1111-1111-1111-111111111111",worker_release_sha256:H("a"),
+  const pins={worker_deployment_id:"11111111-1111-1111-1111-111111111111",worker_version_id:"22222222-2222-2222-2222-222222222222",worker_release_sha256:H("a"),
     policy_sha256:H("b"),candidate_manifest_sha256:H("c"),document_version_sha256:H("d"),
     source_sha256:H("e"),prompt_sha256:H("f"),plan_evidence_sha256:H("9")};
   const receipt={schema:"FreeProviderHardStopV1",role:"ADMIN",
