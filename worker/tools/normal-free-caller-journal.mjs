@@ -1,0 +1,144 @@
+// Source-only normal Free caller journal state machine. No transport, API,
+// credentials, actual receipt authentication, AI invocation or runtime import.
+// OFF by default; this offline candidate is not approved live mode.
+import { open } from "node:fs/promises";
+import { join, dirname } from "node:path";
+import { createHash } from "node:crypto";
+import { privateScratch, syncDirectory } from "./one-shot-caller-journal.mjs";
+
+const MODE = "OFFLINE_NORMAL_FREE_JOURNAL";
+const POLICY = "FreeProviderHardStopV1";
+const MODEL = "@cf/aisingapore/gemma-sea-lion-v4-27b-it";
+const WORKER = "vietlawopen-summary";
+const ACCOUNT = "7caae03142e7e3263725909a4556235d484d3ef4006486aa462274dfd82b79d9";
+const OLD_SOURCE = "9be2e0fc53e46cc81c08e50a44674e48cc4c889eb71aefa9182fbcb0ef55af15";
+const OLD_VERSION = "098cda19b333ddf6f0ef0a3de52232f1f8dcc5d54ea559eaf76e573c5ebad884";
+const OLD_PROMPT = "0d2b7c62f6014b0313878af37d2e8fc6ce5bc311f24d94240012b2d8e0383c3c";
+const HEX = /^[0-9a-f]{64}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MAX_TIME = 253402300799999;
+const fields = [
+  "schema","policy","attempt_id","account_sha256","worker","model","worker_release_sha256",
+  "worker_version_id","worker_deployment_id","policy_sha256","candidate_manifest_sha256",
+  "document_version_sha256","source_sha256","prompt_sha256","anchor","prompt_token_bound",
+  "plan_receipt_sha256","plan_observed_at_ms","expires_at_ms",
+];
+const pins = ["worker_version_id","worker_deployment_id","worker_release_sha256","policy_sha256",
+  "candidate_manifest_sha256","source_sha256","prompt_sha256","document_version_sha256",
+  "anchor","model","plan_receipt_sha256"];
+const terminalFields = ["receipt_kind","http_status","status","binding_sha256",...pins,
+  "reservation_id","provider_receipt_id","reserved_project_neurons","prompt_tokens",
+  "completion_tokens","bullet_count","draft_sha256"];
+const exact = (o,keys)=>o!==null&&typeof o==="object"&&!Array.isArray(o)&&
+  Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+const hash = v=>typeof v==="string"&&HEX.test(v);
+const uuid = v=>typeof v==="string"&&UUID.test(v);
+const int = (v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
+const time = v=>int(v,0,MAX_TIME);
+const day = v=>new Date(v).toISOString().slice(0,10);
+const sha = v=>createHash("sha256").update(v,"utf8").digest("hex");
+const denied = phase=>Object.freeze({phase,transport_authorized:false,dispatch_authorized:false});
+
+function snapshot(o){
+  if(!exact(o,fields))throw Error("NORMAL_JOURNAL_BINDING_INVALID");
+  const b=Object.fromEntries(fields.map(k=>[k,o[k]]));
+  if(b.schema!=="NormalFreeCallerJournalV1"||b.policy!==POLICY||b.account_sha256!==ACCOUNT||
+     b.worker!==WORKER||b.model!==MODEL||!hash(b.attempt_id)||b.attempt_id!==b.prompt_sha256||
+     !["worker_release_sha256","policy_sha256","candidate_manifest_sha256","document_version_sha256",
+       "source_sha256","prompt_sha256","plan_receipt_sha256"].every(k=>hash(b[k]))||
+     !uuid(b.worker_version_id)||!uuid(b.worker_deployment_id)||b.worker_version_id===b.worker_deployment_id||
+     b.source_sha256===OLD_SOURCE||b.document_version_sha256===OLD_VERSION||b.prompt_sha256===OLD_PROMPT||
+     typeof b.anchor!=="string"||!(/^[A-Za-z0-9_-]{1,128}$/).test(b.anchor)||
+     !int(b.prompt_token_bound,1,1500)||!time(b.plan_observed_at_ms)||!time(b.expires_at_ms)||
+     b.expires_at_ms<=b.plan_observed_at_ms||b.expires_at_ms-b.plan_observed_at_ms>300000||
+     day(b.plan_observed_at_ms)!==day(b.expires_at_ms))throw Error("NORMAL_JOURNAL_BINDING_INVALID");
+  return Object.freeze(b);
+}
+export function normalJournalBindingSha256(binding){
+  return sha(JSON.stringify(["VietLawOpen/normal-free-journal/v1",snapshot(binding)]));
+}
+const active=(b,now)=>time(now)&&now>=b.plan_observed_at_ms&&now<b.expires_at_ms&&day(now)===day(b.plan_observed_at_ms);
+
+function checkedMetadata(value,b,pin){
+  if(!exact(value,terminalFields))return null;
+  const v=Object.fromEntries(terminalFields.map(k=>[k,value[k]]));
+  if(v.receipt_kind!=="NORMAL_FREE_DRAFT"||v.http_status!==200||v.status!=="DraftUnverified"||
+     v.binding_sha256!==pin||!pins.every(k=>v[k]===b[k])||
+     v.reservation_id!==b.attempt_id||v.provider_receipt_id!==b.prompt_sha256||v.reserved_project_neurons!==160||
+     !int(v.prompt_tokens,1,b.prompt_token_bound)||!int(v.completion_tokens,1,500)||
+     Math.ceil((v.prompt_tokens*31876+v.completion_tokens*50488)/1000000)>160||
+     !int(v.bullet_count,1,6)||!hash(v.draft_sha256))return null;
+  return v;
+}
+
+/**
+ * This tool only records offline candidate state. The exact binding/pin must
+ * come from separate trusted control plane, never a request; same private
+ * directory must survive recovery. A future reviewed caller must authenticate
+ * transport/result and independently validate the exact quote and receipt.
+ * This module has no callback that could issue a request, even after READY.
+ */
+export async function openNormalFreeJournal({mode,directory,binding,expectedBindingSha256,clock=Date.now}={}){
+  if(mode!==MODE)throw Error("NORMAL_JOURNAL_OFF");
+  const b=snapshot(binding), pin=normalJournalBindingSha256(b);
+  if(!hash(expectedBindingSha256)||pin!==expectedBindingSha256||!active(b,clock()))
+    throw Error("NORMAL_JOURNAL_BINDING_HOLD");
+  const root=await privateScratch(directory),path=join(root,b.attempt_id+".jsonl");
+  const handle=await open(path,"wx",0o600).catch(()=>{throw Error("NORMAL_JOURNAL_EXISTING_HOLD");});
+  let state="CREATING";
+  async function append(phase,extra={}){
+    const now=clock();
+    if(!time(now))throw Error("NORMAL_JOURNAL_CLOCK_HOLD");
+    const line=JSON.stringify({attempt_id:b.attempt_id,binding_sha256:pin,phase,utc:new Date(now).toISOString(),...extra})+"\n";
+    const {bytesWritten}=await handle.write(line,null,"utf8");
+    if(bytesWritten!==Buffer.byteLength(line))throw Error("NORMAL_JOURNAL_PARTIAL_HOLD");
+    await handle.sync();
+  }
+  async function appendUncertain(){
+    try{await append("UNCERTAIN",{reason:"REQUEST_OR_RECEIPT_UNCONFIRMED"});}
+    catch{/* existing REQUEST_STARTED marker remains a hold */}
+    state="HELD";
+    return denied("UNCERTAIN");
+  }
+  try{
+    await append("READY",{policy:POLICY,worker_version_id:b.worker_version_id,
+      worker_deployment_id:b.worker_deployment_id,source_sha256:b.source_sha256,
+      prompt_sha256:b.prompt_sha256,plan_receipt_sha256:b.plan_receipt_sha256});
+    await syncDirectory(dirname(path));
+    state="READY";
+  }catch{await handle.close();throw Error("NORMAL_JOURNAL_CREATE_HOLD");}
+  return Object.freeze({
+    ready:denied("READY"),
+    async markRequestStarted(preflight){
+      if(state!=="READY")throw Error("NORMAL_JOURNAL_STATE_HOLD");
+      const keys=["control","binding_sha256","worker_version_id","worker_deployment_id","plan_receipt_sha256"];
+      if(!exact(preflight,keys)||preflight.control!=="OFFLINE_VERIFIED"||preflight.binding_sha256!==pin||
+         !keys.slice(2).every(k=>preflight[k]===b[k])||!active(b,clock())){
+        state="HELD";throw Error("NORMAL_JOURNAL_PREFLIGHT_HOLD");
+      }
+      state="STARTING";
+      try{await append("REQUEST_STARTED");state="STARTED";return denied("REQUEST_STARTED");}
+      catch{state="HELD";throw Error("NORMAL_JOURNAL_START_HOLD");}
+    },
+    async recordValidatedReceipt(metadata){
+      if(state!=="STARTED")throw Error("NORMAL_JOURNAL_STATE_HOLD");
+      state="TERMINATING";
+      try{
+        const safe=checkedMetadata(metadata,b,pin);
+        if(!safe||!active(b,clock()))return await appendUncertain();
+        await append("RECEIPT_VALIDATED",safe);state="TERMINAL";
+        return denied("RECEIPT_VALIDATED");
+      }catch{return await appendUncertain();}
+    },
+    async recordUncertain(){
+      if(state!=="STARTED")throw Error("NORMAL_JOURNAL_STATE_HOLD");
+      state="TERMINATING";return await appendUncertain();
+    },
+    async close(){
+      if(state==="CLOSED")return;
+      if(state==="STARTING"||state==="TERMINATING")throw Error("NORMAL_JOURNAL_STATE_HOLD");
+      if(state==="STARTED"){state="TERMINATING";await appendUncertain();}
+      state="CLOSED";await handle.close();
+    },
+  });
+}

@@ -18,7 +18,7 @@ const inside = (root, target) => {
 
 // No default persistence. The owner of the caller must keep the same private
 // directory and attempt ID for the entire authorization, including recovery.
-async function privateScratch(directory) {
+export async function privateScratch(directory) {
   if (typeof directory !== 'string' || !isAbsolute(directory)) throw Error('JOURNAL_PATH_REQUIRED');
   const [root, actual, repo] = await Promise.all([
     realpath(tmpdir()), realpath(directory), realpath(fileURLToPath(new URL('../../', import.meta.url))),
@@ -35,7 +35,7 @@ async function privateScratch(directory) {
   return actual;
 }
 
-async function syncDirectory(directory) {
+export async function syncDirectory(directory) {
   // Node/Windows cannot fsync a directory handle. File fsync still provides
   // process-loss durability; do not assert power-loss metadata guarantees.
   if (process.platform === 'win32') return;
