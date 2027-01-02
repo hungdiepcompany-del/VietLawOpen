@@ -195,15 +195,17 @@ export async function dispatchReviewedSignedNormalTrial({mode,directory,binding,
   if(!await verifySignedNormalInternal(scope,request,Date.now()))throw Error("SIGNED_CONTROLLER_ROLE_HOLD");
   const ctl=new AbortController();
   const timer=setTimeout(()=>ctl.abort(),Math.min(120000,Math.max(1,scope.plan.expires_at_ms-Date.now())));
-  let j;
+  let j,observation={transport_class:"PRE_SEND_HOLD",http_status:null};
   try{
     j=await openNormalFreeJournal({mode:"REVIEWED_SIGNED_NORMAL_FREE_TRIAL_JOURNAL",directory,binding:b,expectedBindingSha256:pin});
     if(!signedNormalFresh(scope,Date.now()))throw Error("SIGNED_CONTROLLER_PLAN_HOLD");
     await j.markRequestStarted({control:"LIVE_SIGNED_VERIFIED",binding_sha256:pin,worker_version_id:b.worker_version_id,
       worker_deployment_id:b.worker_deployment_id,plan_receipt_sha256:b.plan_receipt_sha256});
     if(ctl.signal.aborted||!signedNormalFresh(scope,Date.now()))throw Error("SIGNED_CONTROLLER_PLAN_HOLD");
+    observation={transport_class:"TRANSPORT_UNCONFIRMED",http_status:null};
     const resp=await fetcher(URL,{method:"POST",redirect:"error",signal:ctl.signal,headers:{"content-type":"application/json"},
       body:JSON.stringify(request)});
+    if(int(resp?.status,100,599))observation={transport_class:resp.status===200?"HTTP_200_RECEIPT_UNCONFIRMED":"HTTP_NON_SUCCESS",http_status:resp.status};
     const v=await boundedJson(resp,URL,8192,true);
     if(ctl.signal.aborted||!normalTrialActive(scope.plan,Date.now()))throw Error("SIGNED_CONTROLLER_RECEIPT_HOLD");
     const valid=validatedDraft(v,b,pin);await persistDraft(directory,b,valid.body);
@@ -211,7 +213,7 @@ export async function dispatchReviewedSignedNormalTrial({mode,directory,binding,
     if(terminal.phase!=="RECEIPT_VALIDATED")throw Error("SIGNED_CONTROLLER_RECEIPT_HOLD");
     return Object.freeze({...terminal,...valid.metadata});
   }catch{
-    if(j)try{await j.recordUncertain();}catch{/* original exclusive journal remains hold */}
+    if(j)try{await j.recordUncertain(observation);}catch{/* original exclusive journal remains hold */}
     throw Error("SIGNED_CONTROLLER_HOLD_NO_RETRY");
   }finally{clearTimeout(timer);ctl.abort();if(j)try{await j.close();}catch{throw Error("SIGNED_CONTROLLER_JOURNAL_CLOSE_HOLD");}}
 }

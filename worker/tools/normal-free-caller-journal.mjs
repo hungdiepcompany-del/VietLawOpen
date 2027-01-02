@@ -98,8 +98,17 @@ export async function openNormalFreeJournal({mode,directory,binding,expectedBind
     if(bytesWritten!==Buffer.byteLength(line))throw Error("NORMAL_JOURNAL_PARTIAL_HOLD");
     await handle.sync();
   }
-  async function appendUncertain(){
-    try{await append("UNCERTAIN",{reason:"REQUEST_OR_RECEIPT_UNCONFIRMED"});}
+  async function appendUncertain(observation){
+    // Only closed, coarse observation classes. Never persist body, URL, header,
+    // exception message, credential or provider content as an error detail.
+    let safe={};
+    if(mode===SIGNED_LIVE_MODE&&exact(observation,["transport_class","http_status"])){
+      const {transport_class:c,http_status:h}=observation;
+      if((["PRE_SEND_HOLD","TRANSPORT_UNCONFIRMED"].includes(c)&&h===null)||
+         (c==="HTTP_NON_SUCCESS"&&int(h,100,599)&&h!==200)||
+         (c==="HTTP_200_RECEIPT_UNCONFIRMED"&&h===200))safe={transport_class:c,http_status:h};
+    }
+    try{await append("UNCERTAIN",{reason:"REQUEST_OR_RECEIPT_UNCONFIRMED",...safe});}
     catch{/* existing REQUEST_STARTED marker remains a hold */}
     state="HELD";
     return denied("UNCERTAIN");
@@ -134,9 +143,9 @@ export async function openNormalFreeJournal({mode,directory,binding,expectedBind
         return denied("RECEIPT_VALIDATED");
       }catch{return await appendUncertain();}
     },
-    async recordUncertain(){
+    async recordUncertain(observation){
       if(state!=="STARTED")throw Error("NORMAL_JOURNAL_STATE_HOLD");
-      state="TERMINATING";return await appendUncertain();
+      state="TERMINATING";return await appendUncertain(observation);
     },
     async close(){
       if(state==="CLOSED")return;

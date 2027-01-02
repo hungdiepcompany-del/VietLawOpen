@@ -99,5 +99,17 @@ test("signed alternate exact independent roles and observed provider pins gate W
     assert.ok(!JSON.stringify(rows).includes(env.INTERNAL_BEARER_SECRET)&&!JSON.stringify(rows).includes(planReceiptSignature));
     assert.equal((await call(captured)).status,503);assert.equal(calls,1);
     await assert.rejects(dispatchReviewedSignedNormalTrial({...args,mode:"AUTHORIZED_ND466_SIGNED_NORMAL_TRIAL_V1"}),/SIGNED_CONTROLLER_HOLD_NO_RETRY/);assert.equal(posts,1);
+    // Synthetic transport-only fixture; separate scratch journal, never calls real endpoint/DO/AI.
+    const httpDir=await mkdtemp(join(tmpdir(),"vietlaw-signed-http-mock-"));
+    try{if(process.platform!=="win32")await chmod(httpDir,0o700);let failedPosts=0;
+      const denied=async()=>{failedPosts++;return new Response("UNTRUSTED_PROVIDER_BODY",{status:503});};
+      const deniedArgs={...args,directory:httpDir,mode:"AUTHORIZED_ND466_SIGNED_NORMAL_TRIAL_V1",fetcher:denied};
+      await assert.rejects(dispatchReviewedSignedNormalTrial(deniedArgs),/SIGNED_CONTROLLER_HOLD_NO_RETRY/);
+      const failedRaw=await readFile(join(httpDir,TRIAL_PROMPT+".jsonl"),"utf8"),failed=failedRaw.trim().split("\n").map(JSON.parse);
+      assert.deepEqual(failed.map(x=>x.phase),["READY","REQUEST_STARTED","UNCERTAIN"]);
+      assert.equal(failed[2].transport_class,"HTTP_NON_SUCCESS");assert.equal(failed[2].http_status,503);
+      assert.ok(!failedRaw.includes("UNTRUSTED_PROVIDER_BODY")&&!failedRaw.includes(planReceiptSignature));
+      await assert.rejects(dispatchReviewedSignedNormalTrial(deniedArgs),/SIGNED_CONTROLLER_HOLD_NO_RETRY/);assert.equal(failedPosts,1);
+    }finally{await rm(httpDir,{recursive:true,force:true});}
   }finally{await rm(dir,{recursive:true,force:true});db.close();}
 });
