@@ -2,3 +2,4 @@ data/approved/*.json text eol=lf
 data/evidence/*.json text eol=lf
 src/reader_search.js text eol=lf
 src/reader_view.rs text eol=lf
+docs/source-rights/gazette-rss/*.json text eol=lf

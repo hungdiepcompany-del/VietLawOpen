@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "source": "gazette_rss",
+  "recorded_on": "2027-01-02",
+  "project_purpose": "Nonprofit; free service for the community, as explicitly selected by the owner.",
+  "publisher_terms_url": "https://congbao.chinhphu.vn/rss.htm",
+  "eligibility_assessment": "An individual operator's limited internal RSS reading fits published individual reader scope. Nonprofit project intent is consistent with terms but not evidence of legally constituted nonprofit organization or automated production eligibility.",
+  "owner_purpose_is_not_dispatch_approval": true,
+  "scope": "One supervised internal metadata observation only after independent authorization, source policy and trusted journal confirmation.",
+  "not_verified": [
+    "legal entity status for nonprofit organization",
+    "permission for recurring automated production",
+    "retention beyond one hour",
+    "full text and cloud AI reuse rights"
+  ],
+  "runtime_enabled": false
+}

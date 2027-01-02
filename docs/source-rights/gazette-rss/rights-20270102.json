@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "source": "gazette_rss",
+  "terms_url": "https://congbao.chinhphu.vn/rss.htm",
+  "checked_on": "2027-01-02",
+  "scope": "Published RSS reader use for individuals and nonprofit organizations; exact new-document feed is expressly listed.",
+  "exact_feed": "https://congbao.chinhphu.vn/cac-van-ban-moi-ban-hanh.rss",
+  "decision": "One supervised individual-operator internal candidate-only observation is compatible with the announced reader scope; separate operator authorization required. Organizational/production eligibility is not granted by this record.",
+  "allowed_observed_fields": [
+    "title",
+    "notice_url",
+    "rss_published_raw"
+  ],
+  "excluded": [
+    "description",
+    "guid",
+    "signatory or personal information",
+    "full legislative text",
+    "official document ID",
+    "issuance/effective dates",
+    "AI inference",
+    "public publication",
+    "recurring retrieval"
+  ],
+  "publisher_rate": "Not stated on the terms page; scope and frequency must be reviewed before recurring use.",
+  "local_ceiling": {
+    "interval_seconds": 3600,
+    "day_cap": 24,
+    "max_response_bytes": 1048576,
+    "max_items": 50
+  },
+  "one_shot_candidate": {
+    "daily_cap": 1,
+    "retention_seconds": 3600
+  },
+  "runtime_budget": 0
+}

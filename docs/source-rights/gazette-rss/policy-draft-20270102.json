@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "source": "gazette_rss",
+  "mode": "rss_metadata_get",
+  "exact_url": "https://congbao.chinhphu.vn/cac-van-ban-moi-ban-hanh.rss",
+  "rights_review_sha256": "20409a919e84c2d7199097850a1556f23b084a2718d0bde40d9ec88d278e622a",
+  "attribution_terms_sha256": "b1d2fac248bf85a1af3096f7211ff0be4f5427667009228bf1afd1f0f56d184d",
+  "eligibility_evidence_sha256": "c15854034cf8bf79b001162e9a2283db0e70506c1cc5b86549a000f461c6def9",
+  "attribution": "Cục Thông tin và Truyền thông Chính phủ (congbao.chinhphu.vn)",
+  "retain_seconds": 3600,
+  "interval_seconds": 3600,
+  "daily_cap": 1,
+  "max_response_bytes": 1048576,
+  "max_items": 50
+}

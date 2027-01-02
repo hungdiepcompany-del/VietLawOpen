@@ -189,6 +189,36 @@ fn valid_policy(p: &Policy) -> bool {
         && (1..=1_048_576).contains(&p.max_response_bytes)
         && (1..=max_items).contains(&p.max_items)
 }
+/// Source-ready *draft* reviewed for one supervised internal RSS observation.
+/// Returns no dispatch permission. The controller must still supply an independent
+/// approval pin and authoritative journal; production ENABLED remains empty.
+pub fn reviewed_gazette_rss_draft_policy() -> Option<&'static [u8]> {
+    const POLICY: &[u8] =
+        include_bytes!("../docs/source-rights/gazette-rss/policy-draft-20270102.json");
+    const RIGHTS: &[u8] = include_bytes!("../docs/source-rights/gazette-rss/rights-20270102.json");
+    const ATTRIBUTION: &[u8] =
+        include_bytes!("../docs/source-rights/gazette-rss/attrib-20270102.json");
+    const ELIGIBILITY: &[u8] =
+        include_bytes!("../docs/source-rights/gazette-rss/eligibility-20270102.json");
+    let p: Policy = serde_json::from_slice(POLICY).ok()?;
+    if !valid_policy(&p)
+        || p.source != Source::GazetteRss
+        || p.mode != Mode::RssMetadataGet
+        || p.exact_url != crate::gazette_rss_discovery::EXACT_URL
+        || p.rights_review_sha256 != sha(RIGHTS)
+        || p.attribution_terms_sha256 != sha(ATTRIBUTION)
+        || p.eligibility_evidence_sha256 != sha(ELIGIBILITY)
+        || p.interval_seconds != 3600
+        || p.daily_cap != 1
+        || p.retain_seconds != 3600
+        || p.max_response_bytes != crate::gazette_rss_discovery::MAX_BODY as u32
+        || p.max_items != 50
+    {
+        return None;
+    }
+    Some(POLICY)
+}
+
 /// Pure planning entry point, currently always NoEnabledSources. All request
 /// bodies are untrusted. There is deliberately no production pin argument.
 pub fn plan_discovery(now_utc: u64, inputs: &[CandidateInput<'_>], journal: &[u8]) -> Plan {
@@ -376,6 +406,21 @@ fn plan_from_authority(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reviewed_gazette_draft_does_not_enable_dispatch() {
+        let policy = reviewed_gazette_rss_draft_policy().expect("pinned draft");
+        let p: Policy = serde_json::from_slice(policy).unwrap();
+        assert!(p.attribution.contains("congbao.chinhphu.vn"));
+        let input = [CandidateInput {
+            policy_bytes: policy,
+            approval_bytes: b"{}",
+        }];
+        assert_eq!(
+            plan_discovery(1_798_891_200, &input, b"{}"),
+            Plan::Hold(HoldReason::NoEnabledSources)
+        );
+    }
+
     #[test]
     fn pinned_discovery_gate_fixture() {
         // Test-only trust authority, not production approval or transport.

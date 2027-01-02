@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "source": "gazette_rss",
+  "terms_url": "https://congbao.chinhphu.vn/rss.htm",
+  "checked_on": "2027-01-02",
+  "required_source_label": "Cục Thông tin và Truyền thông Chính phủ (congbao.chinhphu.vn)",
+  "observed_terms_summary": "Clearly identify the source when using its RSS information; the website footer specifies the originating domain on republication. The publisher may require distribution to cease at any time.",
+  "publisher_unchanged_metadata_rule": "No express mandatory unchanged-title rule identified; project preserves literal values as a conservative internal restriction.",
+  "publisher_retention_rule": "No express retention duration identified; candidate retention is a local maximum of one hour, not grant.",
+  "publication": "Not authorized by this review; no public display, redistribution, commercial use, or AI processing.",
+  "stop": "Stop immediately on publisher request, restrictions change, access denial, or uncertain permission; never retry or bypass."
+}
